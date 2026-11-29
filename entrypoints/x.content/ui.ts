@@ -698,6 +698,7 @@ kbd { font: inherit; color: var(--rx-ink-3); }
 .rail a:hover, .rail a.on { color: var(--rx-ink); }
 .rail a.on::before { content: ''; position: absolute; left: -14px; margin-top: 12px; width: 4px; height: 4px; border-radius: 50%; background: var(--rx-ink); }
 .rail .n { color: var(--rx-ink); font-variant-numeric: tabular-nums; }
+.rail .mark { display: none !important; } /* the X mark above home: home is the first word below it already */
 .rail .mark { justify-content: flex-start; gap: 10px; align-items: center; margin-bottom: 30px; color: var(--rx-ink); height: 29px; }
 .rail .mark .x { width: 19px; height: 19px; fill: currentColor; flex: none; }
 .rail .mark .crumb { display: none; color: var(--rx-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }

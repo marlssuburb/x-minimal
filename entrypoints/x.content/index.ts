@@ -42,7 +42,6 @@ export default defineContentScript({
       if (s.ground === 'auto') applyGround();
     });
     let homeOpened = false; // home has been put on its opening tab (see holdHomeTab)
-    let lastPop = 0;
     let xTheme: string | null = null; // what X itself asked for, while we force one
     let forcing = false;
 
@@ -587,7 +586,6 @@ export default defineContentScript({
       }
       underHref = '';
       href = location.href;
-      if (next === 'home' && route !== 'home' && Date.now() - lastPop > 800) homeOpened = false;
       route = next;
       html.dataset.rxRoute = route;
       syncSheets();
@@ -2132,7 +2130,7 @@ export default defineContentScript({
     function followingTab(): HTMLElement | null {
       return (
         document.querySelector<HTMLElement>('[data-pinned-timeline="following"]') ??
-        [...document.querySelectorAll<HTMLElement>('main [role="tab"]')].find((t) => t.textContent?.trim() === 'Following') ??
+        [...document.querySelectorAll<HTMLElement>('main [role="tab"]')].find((t) => /^(following|正在关注)$/i.test(t.textContent?.trim() ?? '')) ??
         null
       );
     }
@@ -2156,12 +2154,12 @@ export default defineContentScript({
       return /repost/i.test(ctx?.textContent ?? '');
     }
 
-    // Home opens on one timeline: when home is opened on the other tab (X's
-    // memory), switch once. After that the tabs are the reader's: a click on
-    // "for you" stays on for you (it used to be switched straight back), and
-    // coming back to home with the back button keeps the tab that was open.
+    // Home opens on one timeline: the first time home is opened in this page
+    // load, it is switched to that tab once. After that the tabs are the
+    // reader's, as on X: coming back to home (by the rail, the logo or the
+    // back button) keeps the tab you were reading. (It used to switch back on
+    // every return, so a post opened from "for you" came back to "following".)
     let lastHold = 0;
-    window.addEventListener('popstate', () => (lastPop = Date.now()));
     document.addEventListener('click', (e) => {
       if (e.isTrusted && route === 'home' && (e.target as Element | null)?.closest?.('main [role="tab"]')) homeOpened = true;
     }, true);
@@ -2171,7 +2169,7 @@ export default defineContentScript({
         which === 'following'
           ? followingTab()
           : (document.querySelector<HTMLElement>('[data-pinned-timeline="for-you"]') ??
-            [...document.querySelectorAll<HTMLElement>('main [role="tab"]')].find((t) => t.textContent?.trim() === 'For you') ??
+            [...document.querySelectorAll<HTMLElement>('main [role="tab"]')].find((t) => /^(for you|为你推荐)$/i.test(t.textContent?.trim() ?? '')) ??
             null);
       if (!tab) return;
       if (tab.getAttribute('aria-selected') === 'true') return void (homeOpened = true);
