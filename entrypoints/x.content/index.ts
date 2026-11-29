@@ -1018,7 +1018,7 @@ export default defineContentScript({
       const opHandle = route === 'status' ? location.pathname.split('/')[1]?.toLowerCase() : undefined;
 
       for (const art of only ?? document.querySelectorAll<HTMLElement>('main article')) {
-        if (!art.isConnected || art.parentElement?.closest('article')) continue; // a quote inside a post
+        if (!art.isConnected || isQuote(art) || isRepostWrap(art)) continue; // a quote inside a post
         // X recycles post elements while you scroll: key the marks by post,
         // not by element, and redo them when an element shows another post.
         // (The new app has neither: a post in a list is a link box with the
@@ -1189,6 +1189,17 @@ export default defineContentScript({
       const h = lift ? row.getBoundingClientRect().height : 0;
       row.setAttribute('data-rx-aside', why);
       if (h) liftBelow(row, h);
+    }
+
+    // A post inside a post is a quote, except on the new app's reposts: there
+    // the post is wrapped in an article of its own ("… reposted" above it),
+    // as its direct child. That inner article is the post; the wrapper is not.
+    function isQuote(art: Element) {
+      const up = art.parentElement;
+      return !!up?.closest('article') && up.tagName !== 'ARTICLE';
+    }
+    function isRepostWrap(art: Element) {
+      return !!art.querySelector(':scope > article');
     }
 
     function isFocal(art: HTMLElement, id: string) {
@@ -2259,7 +2270,7 @@ export default defineContentScript({
     function signals() {
       if (!s.signal) return;
       for (const art of document.querySelectorAll<HTMLElement>('main article')) {
-        if (art.parentElement?.closest('article')) continue;
+        if (isQuote(art) || isRepostWrap(art)) continue;
         const href =
           art.querySelector('time')?.closest('a')?.getAttribute('href') ??
           art.closest<HTMLElement>('[data-href]')?.dataset.href;
@@ -2399,7 +2410,7 @@ export default defineContentScript({
     function offerTranslate(art: Element): boolean {
       // (An opened post too: X does not offer its own translation for every
       // language there. If X's line does turn up, this word is taken away.)
-      if (art.parentElement?.closest('article')) return true;
+      if (isQuote(art)) return true;
       const lang = art.querySelector('[data-testid="tweetText"][lang]')?.getAttribute('lang')?.toLowerCase() ?? '';
       const has = art.querySelector('[data-rx-tr]');
       // X's language guess is shaky on short posts ("jensen huangs mating

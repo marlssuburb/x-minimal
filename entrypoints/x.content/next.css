@@ -588,23 +588,23 @@ article [data-navigation-stop]:has(> article) {
 article [data-navigation-stop]:has(> article):hover {
   border-color: var(--rx-line-2) !important;
 }
-article article > div.p-3 {
+article article:not(article > article) > div.p-3 {
   padding: 0 !important;
 }
-article article .x-link:has(img) {
+article article:not(article > article) .x-link:has(img) {
   width: 16px !important;
   height: 16px !important;
 }
-article article .x-link:has(img) img,
-article article .x-link:has(img) > * {
+article article:not(article > article) .x-link:has(img) img,
+article article:not(article > article) .x-link:has(img) > * {
   width: 16px !important;
   height: 16px !important;
 }
-article article .text-body.text-primary {
+article article:not(article > article) .text-body.text-primary {
   font-size: 14px !important;
   line-height: 21px !important;
 }
-article article > div.mx-auto.overflow-hidden {
+article article:not(article > article) > div.mx-auto.overflow-hidden {
   margin-top: 8px !important;
   max-height: 200px;
   border-radius: 6px !important;
@@ -616,42 +616,42 @@ article[data-rx-op] article .x-middot-group > :first-child::after {
 /* One baseline for name, handle and date in a quote's header: X gives the
  * name a taller line than the rest and centers the group, so the name sat
  * lower than the handle beside it. */
-article article .x-middot-group,
-article article .x-middot-group > div {
+article article:not(article > article) .x-middot-group,
+article article:not(article > article) .x-middot-group > div {
   align-items: baseline !important;
 }
-article article .x-middot-group :is(a, span, div) {
+article article:not(article > article) .x-middot-group :is(a, span, div) {
   line-height: 20px !important;
 }
-article article .x-middot-group svg {
+article article:not(article > article) .x-middot-group svg {
   align-self: center;
 }
 /* Name, handle and date at one size in a quote's header. A 14px semibold name
  * beside a 13px handle shares its baseline but reads as sitting lower; at one
  * size, told apart by ink and weight only, the line reads level. */
-article article .x-middot-group :is(a, span, div) {
+article article:not(article > article) .x-middot-group :is(a, span, div) {
   font-size: 13px !important;
 }
-article article .x-middot-group > div:first-child :is(a, span, div):not(.text-secondary):not(.text-secondary *) {
+article article:not(article > article) .x-middot-group > div:first-child :is(a, span, div):not(.text-secondary):not(.text-secondary *) {
   font-weight: 470 !important;
 }
-article article .x-middot-group svg[aria-label='Verified account'] {
+article article:not(article > article) .x-middot-group svg[aria-label='Verified account'] {
   width: 12px !important;
   height: 12px !important;
   align-self: center;
   transform: translateY(0.5px);
 }
-article article .flex-col.gap-1 > .flex.items-center.gap-1:first-child :is(a, span, div) {
+article article:not(article > article) .flex-col.gap-1 > .flex.items-center.gap-1:first-child :is(a, span, div) {
   font-size: 13px !important;
   line-height: 20px !important;
 }
-article article .flex-col.gap-1 > .flex.items-center.gap-1:first-child :is(a, span, div):not(.text-secondary):not(.text-secondary *):not(.x-middot-group *) {
+article article:not(article > article) .flex-col.gap-1 > .flex.items-center.gap-1:first-child :is(a, span, div):not(.text-secondary):not(.text-secondary *):not(.x-middot-group *) {
   font-weight: 470 !important;
 }
-article article .flex-col.gap-1 > .flex.items-center.gap-1:first-child {
+article article:not(article > article) .flex-col.gap-1 > .flex.items-center.gap-1:first-child {
   align-items: baseline !important;
 }
-article article .flex-col.gap-1 > .flex.items-center.gap-1:first-child > .x-link:has(img) {
+article article:not(article > article) .flex-col.gap-1 > .flex.items-center.gap-1:first-child > .x-link:has(img) {
   align-self: center;
 }
 /* An opened post's date line (time · date · views): every piece at one size. */
@@ -822,4 +822,55 @@ html[data-rx-route='profile'] main [data-slot='xds-button']:is(:has(svg[data-ico
   aspect-ratio: auto !important;
   white-space: nowrap !important;
   flex-shrink: 0 !important;
+}
+
+/* ── The avatar in the name row ──
+ * X now draws a post's face inside its name row, pulled out to the left
+ * (-ms-12) and over the words below (-mb-5). The name row's one-baseline
+ * rule (above) set the name on the bottom of the picture, 25px under its
+ * top. The face goes back to 32px on the gutter, the name centered on it,
+ * and the words start under the name as before. (Not in a quote: a quote's
+ * header has its own small face.) */
+html:not(#rx) article .x-middot-group > div:has(> div > a .x-avatar):not(article [role='link'] *) {
+  align-items: flex-start !important;
+  margin-inline-start: -40px !important;
+  margin-bottom: -6px !important;
+  gap: 8px !important;
+}
+html:not(#rx) article .x-middot-group > div:has(> div > a .x-avatar):not(article [role='link'] *) > div:first-child,
+html:not(#rx) article .x-middot-group > div:has(> div > a .x-avatar):not(article [role='link'] *) > div:first-child .x-avatar {
+  width: 32px !important;
+  height: 32px !important;
+}
+html:not(#rx) article .x-middot-group > div:has(> div > a .x-avatar):not(article [role='link'] *) > div:not(:first-child) {
+  margin-top: 6px !important;
+  align-items: baseline !important;
+}
+html[data-rx-avatars='mono'] article .x-middot-group > div > div:first-child .x-avatar img {
+  filter: grayscale(1) contrast(1.04);
+  transition: filter var(--rx-slow) var(--rx-ease);
+}
+html[data-rx-avatars='mono'] article:hover .x-middot-group > div > div:first-child .x-avatar img {
+  filter: none;
+}
+html[data-rx-avatars='off']:not(#rx) article .x-middot-group > div:has(> div > a .x-avatar):not(article [role='link'] *) {
+  margin-inline-start: 0 !important;
+  margin-bottom: 0 !important;
+}
+html[data-rx-avatars='off']:not(#rx) article .x-middot-group > div:has(> div > a .x-avatar):not(article [role='link'] *) > div:first-child {
+  display: none !important;
+}
+html[data-rx-avatars='off']:not(#rx) article .x-middot-group > div:has(> div > a .x-avatar):not(article [role='link'] *) > div:not(:first-child) {
+  margin-top: 0 !important;
+}
+/* The time after the name row sits on the name's line, not the picture's. */
+html:not(#rx) article .x-middot-group:has(> div > div > a .x-avatar):not(article [role='link'] *) {
+  align-items: flex-start !important;
+}
+html:not(#rx) article .x-middot-group:has(> div > div > a .x-avatar):not(article [role='link'] *) > :not(:first-child) {
+  margin-top: 6px !important;
+  line-height: 20px !important;
+}
+html[data-rx-avatars='off']:not(#rx) article .x-middot-group:has(> div > div > a .x-avatar):not(article [role='link'] *) > :not(:first-child) {
+  margin-top: 0 !important;
 }
