@@ -671,8 +671,11 @@ article article:not(article > article) .flex-col.gap-1 > .flex.items-center.gap-
 article article:not(article > article) .flex-col.gap-1 > .flex.items-center.gap-1:first-child {
   align-items: baseline !important;
 }
-article article:not(article > article) .flex-col.gap-1 > .flex.items-center.gap-1:first-child > .x-link:has(> .x-avatar) {
-  align-self: center;
+/* The quote's small face sits on the middle of its name line, wherever X
+ * nests the name row (it moved inside the middot group, where the face sat
+ * on the baseline, a few px high). */
+article article:not(article > article) .x-link:has(> .x-avatar) {
+  align-self: center !important;
 }
 /* An opened post's date line (time · date · views): every piece at one size. */
 article[data-rx-focal] [data-rx-meta-row] > div :is(span, a, div, time) {
