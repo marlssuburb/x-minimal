@@ -133,9 +133,18 @@ html[data-rx]:not(#rx) .dark-theme {
 /* The faces are the reader's own: the system's sans and the system's mono.
  * Nothing is bundled or fetched. */
 html {
-  --rx-sans: system-ui, sans-serif;
-  /* No face is named: whatever this machine calls its mono. */
-  --rx-mono: ui-monospace, monospace;
+  /* Chinese, Japanese and Korean characters are not in the system's Latin
+   * face, so the browser picks a fallback by the text's `lang`. X marks a post
+   * by the language it was written in and keeps that mark when it (or Grok)
+   * translates it, so a Chinese translation of an English or Japanese post was
+   * drawn in whatever face the browser guessed (often Hiragino, Japanese
+   * glyph shapes, at another weight), and a post's own words and its
+   * translation changed face when you opened it. The CJK faces are named, so
+   * every Han character lands in the same one. Latin stays the system's. */
+  --rx-cjk: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', 'Source Han Sans SC', 'Hiragino Sans', 'Apple SD Gothic Neo', 'Malgun Gothic';
+  --rx-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', var(--rx-cjk), sans-serif;
+  /* No face is named: whatever this machine calls its mono (CJK as above). */
+  --rx-mono: ui-monospace, var(--rx-cjk), monospace;
   --rx-read: var(--rx-sans);
   --rx-read-size: 14px;
   --rx-read-lh: 21px;
@@ -171,7 +180,7 @@ html[data-rx] {
 }
 /* X's own font for posts (the page still loads it). */
 html[data-rx][data-rx-face='x'] {
-  --rx-read: TwitterChirp, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --rx-read: TwitterChirp, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, var(--rx-cjk), sans-serif;
   --rx-read-track: 0;
 }
 html[data-rx][data-rx-face='mono'] {
@@ -490,6 +499,13 @@ html[data-rx-scroll='down']:not([data-rx-route='chat']) [data-rx-header] {
 [data-rx-popnow] :is([data-testid='unlike'], [data-testid='removeBookmark']) > div:first-child::before,
 [data-rx-popnow] :is([data-testid='unlike'], [data-testid='removeBookmark']) > div:first-child::after {
   animation: rx-pop 0.34s var(--rx-ease);
+}
+
+/* CJK has no word spaces to tighten: the negative tracking set for Latin
+ * only crowded the characters (more so on an opened post). A post X
+ * translated carries no lang of its own and takes the page's (zh-cn). */
+html:not(#rx) :is(article [dir='auto'].whitespace-pre-wrap, [data-testid='tweetText'], [data-rx-trbody]):is(:lang(zh), :lang(ja), :lang(ko)) {
+  letter-spacing: 0 !important;
 }
 
 /* Type finishing: no one-word last lines, balanced titles. */
@@ -983,4 +999,14 @@ html:not(#rx) article[data-rx-pinned][data-rx-signal]:hover [data-rx-time][data-
 /* X's upsell inside a popover ("Upgrade to get verified") goes. */
 [data-rx-popover] a[href*='premium_sign_up'] {
   display: none !important;
+}
+
+/* X set to Chinese: x–minimal's own words follow it. */
+html[data-rx-zh]:not(#rx) [data-rx-sort]::before {
+  content: '排序  ·';
+}
+html[data-rx-zh]:not(#rx) article[data-rx-pinned] [data-rx-time]::before,
+html[data-rx-zh]:not(#rx) article[data-rx-pinned][data-rx-signal] [data-rx-time]::before,
+html[data-rx-zh]:not(#rx) article[data-rx-pinned][data-rx-signal]:hover [data-rx-time][data-rx-why]::before {
+  content: '置顶' !important;
 }

@@ -115,9 +115,9 @@ export function mountUi(d: Deps): Ui {
       <a class="mark" href="/home" data-go="/home" aria-label="X, home"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="${X_LOGO}"/></svg><span class="crumb">/ home</span></a>
       <div class="items"></div>
       <div class="gap"></div>
-      <a href="#" data-act="write">write <kbd>n</kbd></a>
-      <a href="#" data-act="search">search <kbd>/</kbd></a>
-      <a href="#" data-act="tune">tune <kbd>${navigator.platform.includes('Mac') ? '⌘' : 'ctrl '}k</kbd></a>
+      <a href="#" data-act="write">${word('write')} <kbd>n</kbd></a>
+      <a href="#" data-act="search">${word('search')} <kbd>/</kbd></a>
+      <a href="#" data-act="tune">${word('tune')} <kbd>${navigator.platform.includes('Mac') ? '⌘' : 'ctrl '}k</kbd></a>
       <div class="aside" hidden></div>
     </nav>
     <div class="toast" hidden></div>
@@ -212,7 +212,7 @@ export function mountUi(d: Deps): Ui {
     items.innerHTML = all
       .map((n) => {
         const on = n.path === current;
-        return `<a href="${esc(n.path)}" data-go="${esc(n.path)}" class="${on ? 'on' : ''}">${n.label}${n.count ? `<span class="n">${esc(n.count)}</span>` : ''}</a>`;   // counts are read off X's page
+        return `<a href="${esc(n.path)}" data-go="${esc(n.path)}" class="${on ? 'on' : ''}">${word(n.label)}${n.count ? `<span class="n">${esc(n.count)}</span>` : ''}</a>`;   // counts are read off X's page
       })
       .join('');
   }
@@ -557,6 +557,25 @@ export function mountUi(d: Deps): Ui {
 function editing(e: KeyboardEvent) {
   const t = e.composedPath()[0] as HTMLElement | undefined;
   return !!t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName));
+}
+
+// The rail's words in X's own language when X is set to Chinese (the rail
+// sat in English beside X's Chinese tabs and titles).
+const ZH_WORDS: Record<string, string> = {
+  home: '首页',
+  explore: '探索',
+  notifications: '通知',
+  chat: '聊天',
+  bookmarks: '书签',
+  lists: '列表',
+  profile: '个人资料',
+  write: '发帖',
+  search: '搜索',
+  tune: '设置',
+};
+function word(en: string): string {
+  const h = document.documentElement;
+  return (/^zh/i.test(h.getAttribute('data-app-language') ?? h.lang ?? '') && ZH_WORDS[en]) || en;
 }
 
 function esc(s: string) {

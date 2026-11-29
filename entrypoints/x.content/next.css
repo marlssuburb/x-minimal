@@ -153,8 +153,6 @@ main .sticky :is(h2.text-headline2, .text-headline2.font-extrabold) {
 html[data-rx-app='next'] :is(
     button:has(svg[data-icon^='icon-logo-grok']),
     a:has(svg[data-icon^='icon-logo-grok']),
-    li:has([data-who-to-follow]),
-    li:has([data-ad-disclosure]),
     button:has(svg:is([data-icon^='icon-xmoney'], [data-icon^='icon-payments'], [data-icon^='icon-money'])),
     div.fixed.bottom-0:has(> button.shadow-popup)
   ) {
@@ -227,6 +225,33 @@ article > .text-subtext2.text-secondary:first-child > span:first-child {
 html[data-rx-avatars='off'] article > .text-subtext2.text-secondary:first-child > span:first-child {
   display: none;
 }
+/* Rows taken out of a list. X's new lists are virtual: each row is placed by
+ * the measured height of the rows above it, and a row that is display:none
+ * from the start is never measured, so X kept its guess (400px) for it and a
+ * blank band that tall sat between the replies, one per hidden row. The row
+ * stays, 1px tall with nothing in it: X measures that and closes up. */
+html[data-rx-app='next']:not(#rx) main li[data-index]:is(
+    [data-rx-hide],
+    :has([data-who-to-follow]),
+    :has([data-ad-disclosure])
+  ),
+html[data-rx-app='next']:not([data-rx-reveal]):not(#rx) main li[data-index][data-rx-aside] {
+  display: list-item !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+html[data-rx-app='next']:not(#rx) main li[data-index]:is(
+    [data-rx-hide],
+    :has([data-who-to-follow]),
+    :has([data-ad-disclosure])
+  ) > *,
+html[data-rx-app='next']:not([data-rx-reveal]):not(#rx) main li[data-index][data-rx-aside] > * {
+  display: none !important;
+}
+
 article [dir='auto'].whitespace-pre-wrap {
   font-family: var(--rx-read);
   font-size: var(--rx-read-size) !important;
@@ -447,6 +472,37 @@ main [class*='[--profile-avatar-size:'] [data-slot='xds-button']:not([aria-label
 [data-rx-pill]:hover * {
   color: var(--rx-ink) !important;
 }
+/* The new-posts button ("↑ (faces) posted"): pinned to the top of the column,
+ * just under the header's edge, as one small glass line: an arrow and the
+ * word, no faces, no light lozenge over the posts. */
+[data-rx-newpillwrap] {
+  top: 8px !important;
+  bottom: auto !important;
+}
+[data-rx-newpill] {
+  background: var(--rx-glass) !important;
+  -webkit-backdrop-filter: var(--rx-glass-filter);
+  backdrop-filter: var(--rx-glass-filter);
+  box-shadow: var(--rx-glass-edge) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  min-height: 0 !important;
+  height: 26px !important;
+  padding: 0 12px !important;
+  gap: 6px !important;
+  transition: color var(--rx-fast) var(--rx-ease);
+}
+[data-rx-newpill] :is(img, .x-avatar, [data-post-avatar]) {
+  display: none !important;
+}
+[data-rx-newpill] :has(> img):not(:has(svg)) {
+  display: none !important;
+}
+[data-rx-newpill] svg {
+  width: 12px !important;
+  height: 12px !important;
+  color: var(--rx-ink-2) !important;
+}
 html[data-rx-route='profile'] main .flex.gap-2.px-4:has([data-slot='xds-button']) {
   justify-content: flex-start;
   gap: 8px;
@@ -629,4 +685,141 @@ html:not(#rx) article .x-engagement-pill :is(span, .x-animated-count-visual) {
   line-height: 18px !important;
   height: auto !important;
   font-size: 13px !important;
+}
+
+/* ── Corners left by what x–minimal hides ──
+ * The Grok launcher goes (see the Grok rule up top), but the floating box
+ * around it stayed: an empty rounded square above the chat button. */
+[data-slot='xds-dock-window']:has(svg[data-icon^='icon-logo-grok']) {
+  display: none !important;
+}
+/* The chat button, closed: the column's glass, not X's heavy popup shadow. */
+[data-slot='xds-dock-window'][data-closed] {
+  background: var(--rx-glass) !important;
+  -webkit-backdrop-filter: var(--rx-glass-filter);
+  backdrop-filter: var(--rx-glass-filter);
+  box-shadow: var(--rx-glass-edge) !important;
+}
+[data-slot='xds-dock-window'][data-closed] svg {
+  color: var(--rx-ink-2) !important;
+}
+
+/* ── Translation line: a footnote under the words ──
+ * "translated from japanese · show original" sat between the name and the
+ * words, with X's gear beside it. It goes under them (order only: the same
+ * height), and the gear goes; the line's own toggle stays. */
+article [data-rx-trline] {
+  order: 1;
+  margin-top: 4px;
+}
+article [data-rx-trline] > button[data-slot='xds-button'] {
+  display: none !important;
+}
+
+/* ── Subscribe: one of the two button kinds ──
+ * X fills it with its own magenta, the loudest thing on a profile or an
+ * opened post. Here it is the secondary kind: a hairline and the word. */
+main :is(a, button)[data-slot='xds-button']:is([aria-label^='Subscribe'], [aria-label^='订阅']) {
+  background: transparent !important;
+  color: var(--rx-ink) !important;
+  border: 1px solid var(--rx-line-2) !important;
+  box-shadow: none !important;
+}
+main :is(a, button)[data-slot='xds-button']:is([aria-label^='Subscribe'], [aria-label^='订阅']):hover {
+  border-color: var(--rx-ink-3) !important;
+}
+main :is(a, button)[data-slot='xds-button']:is([aria-label^='Subscribe'], [aria-label^='订阅']) * {
+  color: inherit !important;
+}
+
+/* ── Notifications: the kind of each line, small and gray ──
+ * X draws a 30px bell, person or heart beside each line. They shrink to the
+ * size of the words and go gray; the heart keeps the one accent, as a like
+ * does everywhere else. */
+html[data-rx-route='notifications'] main .w-10.shrink-0.justify-end > svg[data-icon] {
+  width: 16px !important;
+  height: 16px !important;
+  margin-top: 3px;
+  color: var(--rx-ink-3) !important;
+  fill: currentColor !important;
+}
+html[data-rx-route='notifications'] main .w-10.shrink-0.justify-end > svg[data-icon^='icon-heart'] {
+  color: var(--rx-accent) !important;
+}
+
+/* ── Profile: words, not icon tiles ──
+ * Beside "message" and "subscribe" sat two icon tiles (post notifications,
+ * following). They read as the words the rest of the page uses. */
+html[data-rx-route='profile'] main [data-slot='xds-button']:is(:has(svg[data-icon^='icon-bell']), :has(svg[data-icon='icon-person-following'])) {
+  width: auto !important;
+  padding-inline: 12px !important;
+  font: 400 var(--rx-meta) / 1 var(--rx-sys) !important;
+  color: var(--rx-ink-2) !important;
+}
+html[data-rx-route='profile'] main [data-slot='xds-button']:is(:has(svg[data-icon^='icon-bell']), :has(svg[data-icon='icon-person-following'])) svg {
+  display: none !important;
+}
+html[data-rx-route='profile'] main [data-slot='xds-button']:is(:has(svg[data-icon^='icon-bell']), :has(svg[data-icon='icon-person-following'])) :is(span, div):has(> svg[data-icon]) {
+  display: none !important;
+}
+html[data-rx-route='profile'] main [data-slot='xds-button']:has(svg[data-icon='icon-bell-plus'])::after { content: 'notify'; }
+html[data-rx-route='profile'] main [data-slot='xds-button']:has(svg[data-icon^='icon-bell']):not(:has(svg[data-icon='icon-bell-plus']))::after { content: 'notifying'; }
+html[data-rx-route='profile'] main [data-slot='xds-button']:has(svg[data-icon='icon-person-following'])::after { content: 'following'; }
+html[data-rx-zh][data-rx-route='profile'] main [data-slot='xds-button']:has(svg[data-icon='icon-bell-plus'])::after { content: '提醒'; }
+html[data-rx-zh][data-rx-route='profile'] main [data-slot='xds-button']:has(svg[data-icon^='icon-bell']):not(:has(svg[data-icon='icon-bell-plus']))::after { content: '提醒中'; }
+html[data-rx-zh][data-rx-route='profile'] main [data-slot='xds-button']:has(svg[data-icon='icon-person-following'])::after { content: '已关注'; }
+
+/* ── X set to Chinese: x–minimal's own words follow it ── */
+html[data-rx-zh] [data-engagement-action='reply'] { --rx-label: '回复'; }
+html[data-rx-zh] [data-engagement-action='retweet'] { --rx-label: '转帖'; }
+html[data-rx-zh] [data-engagement-action='retweet'] [aria-pressed='true'] { --rx-label: '已转帖'; }
+html[data-rx-zh] [data-engagement-action='like'] { --rx-label: '喜欢'; }
+html[data-rx-zh] [data-engagement-action='like'] [aria-pressed='true'] { --rx-label: '已喜欢'; }
+html[data-rx-zh] [data-engagement-action='bookmark'] { --rx-label: '收藏'; }
+html[data-rx-zh] [data-engagement-action='bookmark'] [aria-pressed='true'] { --rx-label: '已收藏'; }
+html[data-rx-zh] [data-engagement-action='share'] { --rx-label: '分享'; }
+html[data-rx-zh][data-rx-keep] [data-engagement-action='bookmark'] { --rx-label: '收藏'; }
+html[data-rx-zh][data-rx-keep] [data-engagement-action='bookmark'] [aria-pressed='true'] { --rx-label: '已收藏'; }
+html[data-rx-zh] [data-rx-focal] [data-engagement-action='reply'] { --rx-label: '回复'; }
+html[data-rx-zh] [data-rx-focal] [data-engagement-action='retweet'] { --rx-label: '转帖'; }
+html[data-rx-zh] [data-rx-focal] [data-engagement-action='like'] { --rx-label: '喜欢'; }
+html[data-rx-zh] [data-rx-focal] [data-engagement-action='bookmark'] { --rx-label: '收藏'; }
+html[data-rx-zh][data-rx-keep] [data-rx-focal] [data-engagement-action='bookmark'] { --rx-label: '收藏'; }
+html[data-rx-zh] article[data-rx-op] .x-middot-group > :first-child::after {
+  content: '楼主';
+}
+
+/* "grok" at the end of a translation line: a word after a dot, like the rest. */
+html:not(#rx) article [data-rx-trline] [data-rx-askgrok] {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0 0 0 6px;
+  cursor: pointer;
+  font: 400 var(--rx-meta) / 16px var(--rx-sys);
+  color: var(--rx-ink-3);
+  transition: color var(--rx-fast) var(--rx-ease);
+}
+html:not(#rx) article [data-rx-trline] [data-rx-askgrok]::before {
+  content: '·';
+  margin-inline-end: 6px;
+}
+html:not(#rx) article [data-rx-trline] [data-rx-askgrok]:hover {
+  color: var(--rx-ink);
+}
+html[data-rx-grok='hide'] [data-rx-askgrok] {
+  display: none !important;
+}
+/* X's gear beside any translation line (a bio's too): gone. */
+main [data-slot='xds-button']:is([aria-label='About automatic translation'], [aria-label='关于自动翻译']) {
+  display: none !important;
+}
+/* The profile's word buttons keep their word on one line (X sized them square). */
+html[data-rx-route='profile'] main [data-slot='xds-button']:is(:has(svg[data-icon^='icon-bell']), :has(svg[data-icon='icon-person-following'])) {
+  width: max-content !important;
+  min-width: 0 !important;
+  box-sizing: content-box !important;
+  aspect-ratio: auto !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
 }

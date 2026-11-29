@@ -254,6 +254,8 @@ export default defineContentScript({
       html.dataset.rxCounts = s.counts;
       html.dataset.rxAvatars = s.avatars;
       html.dataset.rxBanner = s.banner;
+      // X set to Chinese: x–minimal's own words follow it (CSS reads the mark).
+      toggleAttr('data-rx-zh', isZh());
       html.dataset.rxDensity = s.density;
       html.dataset.rxBadges = s.badges;
       html.dataset.rxGrok = s.grok;
@@ -837,12 +839,13 @@ export default defineContentScript({
     const dirty = new Set<Element>(); // posts whose insides changed since the last pass
     const ROW = 'li, [data-testid="cellInnerDiv"]';
     const TEXT = '[dir="auto"].whitespace-pre-wrap, [data-testid="tweetText"]';
+    // (X's words in English and, where seen, in Chinese: x.com set to 中文.)
     const NOISE =
-      /^(who to follow|you might like|relevant people|creators for you|topics to follow|trending( now)?|what[’']s happening|subscribe to premium|get verified|discover more|more posts|related posts|spaces)$/i;
+      /^(who to follow|you might like|relevant people|creators for you|topics to follow|trending( now)?|what[’']s happening|subscribe to premium|get verified|discover more|more posts|related posts|spaces|发现更多|推荐关注|你可能会喜欢)$/i;
     // Small lines X adds around a post's text. They become mono meta lines.
-    const META = /^(show translation|translate post|show original|translated from .+|replying to|made with ai|show more|show this thread|show replies|show more replies|show probable spam|relevant|recent|most liked|view quotes|view activity|view post activity)$/i;
+    const META = /^(show translation|translate post|show original|translated from .+|replying to|made with ai|show more|show this thread|show replies|show more replies|show probable spam|relevant|recent|most liked|view quotes|view activity|view post activity|显示翻译|翻译帖子|显示原文|翻译自 ?.+|显示更多|显示更多回复|相关|查看引用)$/i;
     // Rows between posts that are only a link: "Show replies", "Show probable spam".
-    const SHOWROW = /^show (replies|more replies|probable spam|additional replies.*|\d+ more repl(y|ies))$/i;
+    const SHOWROW = /^(show (replies|more replies|probable spam|additional replies.*|\d+ more repl(y|ies))|显示回复|显示更多回复|显示可能的垃圾信息|显示其他回复.*|显示另外 ?\d+ 条回复)$/i;
 
     // A second and a half after landing on another page, the parts are counted
     // again, so rules for what the last page had don't ride along forever.
@@ -1018,11 +1021,22 @@ export default defineContentScript({
         if (!art.isConnected || art.parentElement?.closest('article')) continue; // a quote inside a post
         // X recycles post elements while you scroll: key the marks by post,
         // not by element, and redo them when an element shows another post.
+        // (The new app has neither: a post in a list is a link box with the
+        // post's address, and an opened post links its own date line. A quote
+        // is a link box inside the post, so its links are passed over. With no
+        // key at all, an opened post marked before its date line arrived was
+        // never looked at again: it kept the feed's type size.)
         const pid =
           art.querySelector('time')?.closest('a')?.getAttribute('href') ??
           art.querySelector('[data-testid="User-Name"] a')?.getAttribute('href') ??
+          art.closest<HTMLElement>('[data-href*="/status/"]')?.dataset.href ??
+          [...art.querySelectorAll('a[href*="/status/"]')].find((a) => !a.closest('article [data-href]'))?.getAttribute('href')?.match(/^\/[^/]+\/status\/\d+/)?.[0] ??
           '';
-        if (art.hasAttribute('data-rx-seen') && art.dataset.rxPid === pid) {
+        // (A post opened from a feed is first drawn as the feed's row, then
+        // becomes the opened post in the same element: same key, so it was
+        // passed over and kept the feed's type size for a second or so.)
+        const nowFocal = !!focalId && !art.hasAttribute('data-rx-focal') && isFocal(art, focalId);
+        if (art.hasAttribute('data-rx-seen') && art.dataset.rxPid === pid && !nowFocal) {
           // …unless a quote has arrived inside it since (X adds some late: a
           // quoted video, replies opened from "show probable spam"), which
           // would otherwise stay as X drew it.
@@ -1156,18 +1170,33 @@ export default defineContentScript({
         if (author && author === opHandle) art.setAttribute('data-rx-op', '');
         else if (row) {
           const text = art.querySelector(TEXT)?.textContent?.trim() ?? '';
-          if (s.asideGrok && /(^|\s)@grok\b/i.test(text) && text.length < 160) row.setAttribute('data-rx-aside', 'grok');
-          else if (s.asideEmoji && text && isEmojiOnly(text) && !hasMedia(art)) row.setAttribute('data-rx-aside', 'emoji');
+          const why = s.asideGrok && /(^|\s)@grok\b/i.test(text) && text.length < 160 ? 'grok' : s.asideEmoji && text && isEmojiOnly(text) && !hasMedia(art) ? 'emoji' : '';
+          if (why) foldRow(row as HTMLElement, why);
         }
       }
 
       return fresh;
     }
 
+    // A folded reply ("@grok is this true", emoji only) leaves X's list. X
+    // placed the rows under it by its height; until X measures again those
+    // rows sat that far down, under a blank band as tall as the reply (and a
+    // run of folded replies, one band each). They are lifted at once, as for
+    // hidden trend rows. Not when folded replies are shown (reveal).
+    function foldRow(row: HTMLElement, why: 'grok' | 'emoji') {
+      if (row.getAttribute('data-rx-aside') === why) return;
+      const lift = row.matches('[data-testid="cellInnerDiv"]') && !html.hasAttribute('data-rx-reveal');
+      const h = lift ? row.getBoundingClientRect().height : 0;
+      row.setAttribute('data-rx-aside', why);
+      if (h) liftBelow(row, h);
+    }
+
     function isFocal(art: HTMLElement, id: string) {
       if (app === 'classic') return !!art.querySelector(`a[href$="/status/${id}"] time`);
-      const row = art.closest('[data-navigation-stop]');
-      return !!row && !row.matches('[role="link"]') && !!art.querySelector(`a[href$="/status/${id}"]`);
+      // The opened post is the one not drawn as a link to itself (a feed row
+      // is a link box); X sets its row box a moment after the post itself.
+      if (art.closest('[data-href][role="link"], [data-navigation-stop][role="link"]')) return false;
+      return !!art.querySelector(`a[href$="/status/${id}"]`);
     }
 
     // The opened post's timestamp with the month written out:
@@ -1198,6 +1227,11 @@ export default defineContentScript({
     function collapseCell(cell: HTMLElement, why: string) {
       const h = cell.getBoundingClientRect().height;
       cell.setAttribute('data-rx-hide', why);
+      liftBelow(cell, h);
+    }
+    // The rows under a cell that was just hidden, lifted by its height until X
+    // measures again and moves them itself.
+    function liftBelow(cell: HTMLElement, h: number) {
       const next = cell.nextElementSibling as HTMLElement | null;
       if (!h || !next) return;
       const lifted: HTMLElement[] = [];
@@ -1429,7 +1463,7 @@ export default defineContentScript({
       for (const el of art.querySelectorAll('span, a, div')) {
         if (el.childElementCount !== 0) continue;
         const t = el.textContent?.trim() ?? '';
-        if ((t === 'Ad' || t === 'Promoted') && !el.closest(TEXT)) return true;
+        if ((t === 'Ad' || t === 'Promoted' || t === '广告' || t === '推广') && !el.closest(TEXT)) return true;
         // "Boosted": a post someone paid to push. Hidden like an ad by default
         // (tune → boosted posts); shown, its label becomes one small gray word.
         if (t === 'Boosted' && !el.closest(TEXT)) {
@@ -1661,7 +1695,8 @@ export default defineContentScript({
         const trLine = (line: Element) => {
           let row: Element = line;
           // (On an opened post the words sit one box deeper than in the feed.)
-          const WORDS = ':scope > [data-testid="tweetText"], :scope > div > [data-testid="tweetText"]';
+          // (The new app's words carry no test id: its text box is matched too.)
+          const WORDS = ':scope > [data-testid="tweetText"], :scope > div > [data-testid="tweetText"], :scope > [dir="auto"].whitespace-pre-wrap, :scope > div > [dir="auto"].whitespace-pre-wrap';
           for (let i = 0; i < 4 && row.parentElement && !row.parentElement.querySelector(WORDS); i++) row = row.parentElement;
           if (row.parentElement?.querySelector(WORDS)) {
             row.setAttribute('data-rx-trline', '');
@@ -1677,7 +1712,9 @@ export default defineContentScript({
               b.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                row.closest('article')?.querySelector<HTMLElement>('[aria-label="Grok actions"]')?.click();
+                // (The new app has no "Grok actions" label: its Grok button by its mark.)
+                const art = row.closest('article');
+                (art?.querySelector<HTMLElement>('[aria-label="Grok actions"]') ?? art?.querySelector<HTMLElement>('button:has(svg[data-icon^="icon-logo-grok"])'))?.click();
               });
               row.append(b);
             }
@@ -1685,7 +1722,7 @@ export default defineContentScript({
         };
         // A line marked before the translated words were in place (X swaps
         // them in a moment later) is looked at again.
-        for (const m of art.querySelectorAll('[data-rx-meta]')) if (!m.closest('[data-rx-trline]') && /^(translated from |show original)/i.test((m.textContent ?? '').trim())) trLine(m);
+        for (const m of art.querySelectorAll('[data-rx-meta]')) if (!m.closest('[data-rx-trline]') && /^(translated from |show original|翻译自|显示原文)/i.test((m.textContent ?? '').trim())) trLine(m);
         for (const el of art.querySelectorAll<HTMLElement>('span, a, button, div')) {
           // "Replying to" is a text node with the @link beside it, in one element.
           if (el.childElementCount && el.firstChild?.nodeType === 3 && /^\s*replying to\s*$/i.test(el.firstChild.textContent ?? '') && !el.closest('[data-rx-meta]')) {
@@ -1704,7 +1741,7 @@ export default defineContentScript({
           if (el.childElementCount !== 0 || el.closest('[data-rx-meta]')) continue;
           const t = el.textContent?.trim() ?? '';
           // The replies sort control ("Relevant ⌄"): labelled, not a stray link.
-          if (/^(relevant|recent|likes|most liked)$/i.test(t)) {
+          if (/^(relevant|recent|likes|most liked|相关|最新|最多喜欢)$/i.test(t)) {
             const btn = el.closest('button[aria-haspopup="menu"], [role="button"][aria-haspopup="menu"]');
             if (btn) {
               btn.setAttribute('data-rx-sort', '');
@@ -1712,9 +1749,11 @@ export default defineContentScript({
             }
           }
           // "Rate this translation: 👍 👎" under a translated post: X's survey.
-          if (/^rate this translation:?$/i.test(t)) {
+          if (/^(rate this translation:?|评价此翻译[:：]?)$/i.test(t)) {
             let row: Element = el;
-            while (row.parentElement && row.parentElement !== art && !row.parentElement.querySelector('[data-testid="tweetText"]')) row = row.parentElement;
+            // (TEXT, not only X's classic test id: on the new app that walked
+            // up to the whole post and hid it.)
+            while (row.parentElement && row.parentElement !== art && !row.parentElement.querySelector(TEXT)) row = row.parentElement;
             row.setAttribute('data-rx-hide', 'rate');
             continue;
           }
@@ -1744,7 +1783,7 @@ export default defineContentScript({
           line.previousElementSibling?.setAttribute('data-rx-meta-prev', '');
           // X's translation note sits between the name and the words; it moves
           // under the words (same height, only the order changes).
-          if (/^(translated from .+|show original)$/i.test(t)) trLine(line);
+          if (/^(translated from .+|show original|翻译自 ?.+|显示原文)$/i.test(t)) trLine(line);
           // Drop the icon with the box that holds it, or its width and margin
           // stay behind and push the line off the text's left edge.
           for (const svg of line.querySelectorAll('svg')) {
@@ -1934,8 +1973,21 @@ export default defineContentScript({
 
     // "Show 70 posts": new posts waiting above the timeline.
     function pills() {
-      for (const b of document.querySelectorAll<HTMLElement>('main :is(button, [role="button"]):not([data-rx-pill])')) {
-        if (/^show [\d,.]+[km]? (new )?posts?$/i.test(b.textContent?.trim() ?? '')) b.setAttribute('data-rx-pill', '');
+      // (The new-posts button may be drawn outside <main>: buttons with faces
+      // in them are looked at too.)
+      for (const b of document.querySelectorAll<HTMLElement>('main :is(button, [role="button"]):not([data-rx-pill]), :is(button, [role="button"]):has(img):not([data-rx-pill])')) {
+        const t = b.textContent?.trim() ?? '';
+        if (/^show [\d,.]+[km]? (new )?posts?$/i.test(t)) b.setAttribute('data-rx-pill', '');
+        // "↑ (faces) posted" / "已发布": the floating new-posts button. It
+        // floated over the posts under the header, a big light lozenge. It
+        // becomes one small line of the glass at the top of the column.
+        else if (/^(posted|已发布|已發佈)$/i.test(t) && b.querySelector('svg')) {
+          b.setAttribute('data-rx-pill', '');
+          b.setAttribute('data-rx-newpill', '');
+          let wrap: HTMLElement | null = b.parentElement;
+          for (let i = 0; wrap && i < 5 && !/^(fixed|sticky|absolute)$/.test(getComputedStyle(wrap).position); i++) wrap = wrap.parentElement;
+          if (wrap && wrap.tagName !== 'MAIN') wrap.setAttribute('data-rx-newpillwrap', '');
+        }
       }
     }
 
@@ -2128,7 +2180,7 @@ export default defineContentScript({
           io.observe(row);
         }
         if (!markedId && s.marker && seenStart && i > 0 && !isRepost(row) && BigInt(id) <= BigInt(seenStart.id)) markedId = id;
-        if (markedId === id) row.setAttribute('data-rx-mark', `you were here · ${clock(seenStart!.at)}`);
+        if (markedId === id) row.setAttribute('data-rx-mark', `${isZh() ? '上次读到这里' : 'you were here'} · ${clock(seenStart!.at)}`);
         else row.removeAttribute('data-rx-mark');
       });
     }
@@ -2136,16 +2188,24 @@ export default defineContentScript({
     // The inline "What's happening?" box: the reading room has a write key.
     function hideComposer() {
       const main = document.querySelector('main');
-      if (!main || main.querySelector('[data-rx-hide="composer"]')) return;
+      if (!main) return;
+      // A box marked while the feed was still loading can turn out to hold the
+      // feed too (on the new app the list arrives inside the composer's
+      // column, after it): the whole timeline went blank with it. Such a mark
+      // is taken back and the box looked for again.
+      const FEED = `section, article, ul, [role="tablist"], ${ROW}`;
+      const done = main.querySelector('[data-rx-hide="composer"]');
+      if (done && !done.querySelector(FEED)) return;
+      done?.removeAttribute('data-rx-hide');
       const box = main.querySelector('[contenteditable="true"], textarea');
       if (!box || box.closest('[role="dialog"]')) return;
       let el: Element = box;
       while (el.parentElement && el.parentElement !== main) {
         const p: Element = el.parentElement;
-        if ([...p.children].some((c) => c !== el && c.querySelector(`section, article, [role="tablist"], ${ROW}`))) break;
+        if ([...p.children].some((c) => c !== el && (c.matches(FEED) || c.querySelector(FEED)))) break;
         el = p;
       }
-      if (el !== main && !el.querySelector('article, [role="tablist"]')) el.setAttribute('data-rx-hide', 'composer');
+      if (el !== main && !el.querySelector(FEED)) el.setAttribute('data-rx-hide', 'composer');
     }
 
     function readSeen(): { id: string; at: number } | null {
@@ -2323,12 +2383,13 @@ export default defineContentScript({
         // Only X's own control: never words inside a post, a quoted post, a name or a link, which anyone can
         // write ("Show translation" as a display name or a reply would otherwise be clicked, and open it).
         if (el.closest(`${TEXT}, [data-testid="User-Name"], a[href]`)) continue;
-        if (el.childElementCount === 0 && /^(show translation|translate post)$/i.test(el.textContent?.trim() ?? '')) {
+        if (el.childElementCount === 0 && /^(show translation|translate post|显示翻译|翻译帖子)$/i.test(el.textContent?.trim() ?? '')) {
           (el.closest('button, [role="button"]') as HTMLElement | null ?? el).click();
           return;
         }
       }
-      if (tries > 0 && art.querySelector('[data-testid="tweetText"][lang]:not([lang^="en"])')) window.setTimeout(() => translatePost(art, tries - 1), 500);
+      const own = (html.getAttribute('data-app-language') ?? html.lang ?? 'en').slice(0, 2).toLowerCase();
+      if (tries > 0 && art.querySelector(`:is([data-testid="tweetText"], [dir="auto"].whitespace-pre-wrap)[lang]:not([lang^="${own}"])`)) window.setTimeout(() => translatePost(art, tries - 1), 500);
     }
 
     // Feeds only offer X's translation for some languages. A post in another
@@ -2905,7 +2966,7 @@ export default defineContentScript({
     function showTranslation(art: HTMLElement, on: boolean) {
       art.toggleAttribute('data-rx-translated', on);
       const note = art.querySelector('[data-rx-trnote] button');
-      if (note) note.textContent = on ? 'show original' : 'show translation';
+      if (note) note.textContent = isZh() ? (on ? '显示原文' : '显示翻译') : on ? 'show original' : 'show translation';
     }
 
     document.addEventListener(
@@ -2946,7 +3007,7 @@ export default defineContentScript({
           body.textContent = tr.text;
           const note = document.createElement('div');
           note.setAttribute('data-rx-trnote', '');
-          note.textContent = tr.from ? `translated from ${tr.from.toLowerCase()} · ` : 'translated · ';
+          note.textContent = isZh() ? (tr.from ? `翻译自 ${tr.from} · ` : '已翻译 · ') : tr.from ? `translated from ${tr.from.toLowerCase()} · ` : 'translated · ';
           const tog = document.createElement('button');
           tog.type = 'button';
           note.append(tog);
@@ -3506,6 +3567,25 @@ let EXP = (() => {
 // So each test id (and each role) the sheets mention gets an attribute of its
 // own (`data-rxt-cardpoll`, `data-rxr-group`), stamped on the element as X adds it, and the rules
 // are rewritten at load to name that instead. Same specificity, same meaning.
+/** X's interface is set to Chinese. */
+function isZh(): boolean {
+  const h = document.documentElement;
+  return /^zh/i.test(h.getAttribute('data-app-language') ?? h.lang ?? '');
+}
+// The sheets name some of X's controls by their English labels. With X set to
+// Chinese those labels are Chinese and every such rule missed (the banner,
+// the badge colour, a post's ⋯ …): a Chinese label is read as its English one.
+const ZH_LABELS: Record<string, string> = {
+  认证账号: 'Verified account',
+  更多: 'More',
+  返回: 'Back',
+  打开封面照片: 'Opens header photo',
+  上一个: 'Previous',
+  下一个: 'Next',
+  上一张幻灯片: 'Previous slide',
+  下一张幻灯片: 'Next slide',
+  发送资金: 'Send money',
+};
 const ALIAS = new Map<string, string>(); // "attr=value" (exact) → our attribute
 const ALIAS_PAT: { name: string; op: string; v: string; attr: string }[] = []; // ^= $= *=
 const ALIAS_NAMES = ['data-testid', 'role', 'aria-modal', 'aria-label'];
@@ -3585,6 +3665,10 @@ function recountParts() {
   if (changed) onNewPart();
 }
 function aliasesOf(name: string, val: string): string[] {
+  const en = name === 'aria-label' ? ZH_LABELS[val] : undefined;
+  return en ? [...aliasesOfValue(name, val), ...aliasesOfValue(name, en)] : aliasesOfValue(name, val);
+}
+function aliasesOfValue(name: string, val: string): string[] {
   const out: string[] = [];
   const exact = ALIAS.get(`${name}=${val}`);
   if (exact) out.push(exact);
