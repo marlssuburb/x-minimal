@@ -920,3 +920,27 @@ html[data-rx-avatars='off']:not(#rx) article .x-middot-group:has(> div > div > a
 html:not(#rx) main [dir='auto'].whitespace-pre-wrap:not(article *) {
   font-family: var(--rx-read) !important;
 }
+
+/* "Show more" sits inside the post's text on the new app, and the whole post
+ * is a link, so the cut text can't take the click as on classic: X's own
+ * button stays, drawn as the same small gray "… more" at the end of the line. */
+html[data-rx-app='next']:not(#rx) [data-rx-more] {
+  display: inline !important;
+  font-size: 0 !important;
+  text-decoration: none !important;
+  cursor: pointer;
+}
+html[data-rx-app='next']:not(#rx) [data-rx-more]::after {
+  content: '\2009…\00a0more';
+  font-family: var(--rx-sys);
+  font-size: var(--rx-meta);
+  color: var(--rx-ink-3);
+  white-space: nowrap;
+  transition: color var(--rx-fast) var(--rx-ease);
+}
+html[data-rx-app='next'][data-rx-zh]:not(#rx) [data-rx-more]::after {
+  content: '\2009…\00a0更多';
+}
+html[data-rx-app='next']:not(#rx) [data-rx-more]:hover::after {
+  color: var(--rx-ink);
+}

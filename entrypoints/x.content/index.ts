@@ -909,6 +909,15 @@ export default defineContentScript({
           }
         }
       }
+      // A thread in the timeline ends in "Show replies" inside the same row
+      // as its posts, which the loop above passes over: links and buttons
+      // outside any post are few, and are read directly.
+      if (app !== 'classic') {
+        for (const b of document.querySelectorAll<HTMLElement>('main :is(a, button, [role="button"]):not([data-rx-meta]):not(article *)')) {
+          const t = b.textContent?.trim() ?? '';
+          if (t.length < 30 && SHOWROW.test(t)) b.setAttribute('data-rx-meta', '');
+        }
+      }
       if (app === 'classic') timed('scan.classicMarks', () => classicMarks());
       if (app === 'classic') timed('scan.tombstones', () => tombstones());
       timed('scan.ledger', () => ledger());
@@ -1781,8 +1790,9 @@ export default defineContentScript({
             (el.closest('button, [role="button"], a') ?? el).setAttribute('data-rx-hide', 'edit-image');
             continue;
           }
-          if (!t || t.length > 48 || !META.test(t) || el.closest(TEXT)) continue;
-          const line = /^show (more|this thread|replies|more replies|probable spam)$/i.test(t)
+          // (The new app puts "show more" inside the post's text.)
+          if (!t || t.length > 48 || !META.test(t) || (el.closest(TEXT) && !/^(show more|显示更多)$/i.test(t))) continue;
+          const line = /^(show (more|this thread|replies|more replies|probable spam)|显示更多|显示回复|显示更多回复|显示可能的垃圾信息)$/i.test(t)
             ? (el.closest('a, button, [role="button"]') ?? el)
             : (el.closest('a, button, [role="button"]') ?? el).parentElement ?? el;
           line.setAttribute('data-rx-meta', '');
@@ -1793,9 +1803,11 @@ export default defineContentScript({
             while (row.parentElement && !row.parentElement.querySelector('.DraftEditor-root, [data-testid^="tweetTextarea_"]')) row = row.parentElement;
             row.setAttribute('data-rx-hide', 'replying');
           }
-          if (/^show more$/i.test(t)) line.setAttribute('data-rx-more', '');
-          line.parentElement?.setAttribute('data-rx-meta-row', '');
-          line.previousElementSibling?.setAttribute('data-rx-meta-prev', '');
+          if (/^(show more|显示更多)$/i.test(t)) line.setAttribute('data-rx-more', '');
+          if (!line.parentElement?.closest(TEXT)) {
+            line.parentElement?.setAttribute('data-rx-meta-row', '');
+            line.previousElementSibling?.setAttribute('data-rx-meta-prev', '');
+          }
           // X's translation note sits between the name and the words; it moves
           // under the words (same height, only the order changes).
           if (/^(translated from .+|show original|翻译自 ?.+|显示原文)$/i.test(t)) trLine(line);
@@ -1992,7 +2004,7 @@ export default defineContentScript({
       // in them are looked at too.)
       for (const b of document.querySelectorAll<HTMLElement>('main :is(button, [role="button"]):not([data-rx-pill]), :is(button, [role="button"]):has(img):not([data-rx-pill])')) {
         const t = b.textContent?.trim() ?? '';
-        if (/^show [\d,.]+[km]? (new )?posts?$/i.test(t)) b.setAttribute('data-rx-pill', '');
+        if (/^(show [\d,.]+[km]? (new )?posts?|显示 ?[\d,.]+ ?[万千]? ?条(新)?帖子)$/i.test(t)) b.setAttribute('data-rx-pill', '');
         // "↑ (faces) posted" / "已发布": the floating new-posts button. It
         // floated over the posts under the header, a big light lozenge. It
         // becomes one small line of the glass at the top of the column.

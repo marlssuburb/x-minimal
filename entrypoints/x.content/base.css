@@ -813,6 +813,9 @@ html:not(#rx) article[data-rx-hasmore] :is([data-testid='tweetText'], [dir='auto
   cursor: pointer;
   transition: color var(--rx-fast) var(--rx-ease);
 }
+html[data-rx-zh]:not(#rx) article[data-rx-hasmore] :is([data-testid='tweetText'], [dir='auto'].whitespace-pre-wrap):not([role='link'] *)::after {
+  content: '\2009…\00a0更多';
+}
 html:not(#rx) article[data-rx-hasmore] :is([data-testid='tweetText'], [dir='auto'].whitespace-pre-wrap):not([role='link'] *):hover::after {
   color: var(--rx-ink);
 }
