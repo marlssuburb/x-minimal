@@ -54,6 +54,8 @@ type Cmd = {
   /** Tune only: the sub-heading it sits under, and on-screen names for options. */
   section?: string;
   show?: Record<string, string>;
+  /** The English name, when the label is shown in another language: typed searches match either. */
+  alt?: string;
 };
 
 // Tune, in the order you would go through it: how the page looks, then posts,
@@ -263,12 +265,13 @@ export function mountUi(d: Deps): Ui {
     const s = d.settings();
     const go: Cmd[] = nav().map((n) => ({
       group: 'go',
-      label: n.label,
+      label: word(n.label),
+      alt: n.label,
       hint: n.count ? n.count : n.path,
       run: () => d.go(n.path),
     }));
     const act: Cmd[] = [
-      { group: 'do', label: 'write a post', hint: 'n', run: d.write },
+      { group: 'do', label: zhUi() ? '发帖' : 'write a post', alt: 'write a post', hint: 'n', run: d.write },
     ];
     // Tools for fixing x–minimal itself: last, under everything you'd use.
     const debug: Cmd[] = [
@@ -280,27 +283,28 @@ export function mountUi(d: Deps): Ui {
       { group: 'debug', label: 'copy page structure', hint: 'clipboard', run: () => void d.capture('copy').then(toast, (e) => toast(`capture failed: ${e}`)) },
       // For everyone, in every build: the same outline with all names, text and links removed. The first two
       // also open GitHub's issue form, filled in, to paste it into; the third only copies it.
-      { group: 'debug', label: 'report a problem', note: 'copies this page’s outline (names, text and links removed) and opens a github bug report to paste it into', run: () => void d.report('page').then(toast, (e) => toast(`report failed: ${e}`)) },
-      { group: 'debug', label: 'report a popup', note: 'the same for a menu or hover card: choose this, then open it', run: () => { toast('open the menu or hover card: the report is made as it appears'); void d.report('popup').then(toast, (e) => toast(`report failed: ${e}`)); } },
-      { group: 'debug', label: 'copy a report', note: 'the same outline, only copied, to send another way', run: () => void d.capture('report').then(toast, (e) => toast(`report failed: ${e}`)) },
+      { group: 'debug', label: zhUi() ? '报告问题' : 'report a problem', alt: 'report a problem', note: zhUi() ? '复制本页的结构（去掉名字、文字和链接），并打开 GitHub 问题表单以便粘贴' : 'copies this page’s outline (names, text and links removed) and opens a github bug report to paste it into', run: () => void d.report('page').then(toast, (e) => toast(`report failed: ${e}`)) },
+      { group: 'debug', label: zhUi() ? '报告弹出层问题' : 'report a popup', alt: 'report a popup', note: zhUi() ? '对菜单或悬停卡片做同样的事：先选这项，再打开它' : 'the same for a menu or hover card: choose this, then open it', run: () => { toast(zhUi() ? '打开那个菜单或悬停卡片：出现时就会生成报告' : 'open the menu or hover card: the report is made as it appears'); void d.report('popup').then(toast, (e) => toast(`report failed: ${e}`)); } },
+      { group: 'debug', label: zhUi() ? '复制报告' : 'copy a report', alt: 'copy a report', note: zhUi() ? '同样的结构，只复制，用别的方式发送' : 'the same outline, only copied, to send another way', run: () => void d.capture('report').then(toast, (e) => toast(`report failed: ${e}`)) },
     ];
-    const tune: Cmd[] = TUNE.map((t) => ({ group: 'tune', label: t.label, key: t.key, options: t.options, note: t.note, section: t.section, show: t.show }));
+    const zt = zhUi();
+    const tune: Cmd[] = TUNE.map((t) => ({ group: 'tune', label: (zt && ZH_TUNE[t.key]?.label) || t.label, alt: t.label, key: t.key, options: t.options, note: (zt && ZH_TUNE[t.key]?.note) || t.note, section: t.section, show: t.show }));
     if (!__DEV__) debug.splice(0, debug.length - 3); // a release keeps the three report tools: nothing personal is copied by them
     const all = [...go, ...act, ...tune, ...debug];
     const query = q.trim().toLowerCase();
     // Opened from "tune" in the rail: the settings alone, until you type.
     if (!query && tuneOnly) return [...tune, ...debug];
     if (!query) return s.enabled ? all : [...tune.filter((t) => t.key === 'enabled'), ...go, ...act, ...tune.filter((t) => t.key !== 'enabled'), ...debug];
-    const hits = all.filter((c) => c.label.includes(query) || c.group.startsWith(query) || !!c.section?.startsWith(query) || !!c.note?.includes(query) || !!c.options?.some((o) => (c.show?.[o] ?? o) === query));
+    const hits = all.filter((c) => c.label.toLowerCase().includes(query) || !!c.alt?.includes(query) || c.group.startsWith(query) || (c.group === 'tune' && '设置'.startsWith(query)) || !!c.section?.startsWith(query) || (!!c.section && secName(c.section).startsWith(query)) || !!c.note?.includes(query) || !!c.options?.some((o) => (c.show?.[o] ?? o) === query || optName(c, o) === query));
     if (tuneOnly) return hits.filter((c) => c.group === 'tune' || c.group === 'debug');
     // People sit after the places and actions that match and before the
     // settings; "@…" asks for people alone.
-    const folk: Cmd[] = (query === 'tune' ? [] : people).map((p) => ({ group: 'people', label: p.name, hint: p.note, person: p, run: () => d.go(`/${p.handle}`) }));
-    const find: Cmd[] = query !== 'tune' && who(q) ? [{ group: 'do', label: `search x for “${q.trim()}”`, hint: '↵', run: () => d.search(q.trim()) }] : [];
+    const folk: Cmd[] = (query === 'tune' || query === '设置' ? [] : people).map((p) => ({ group: 'people', label: p.name, hint: p.note, person: p, run: () => d.go(`/${p.handle}`) }));
+    const find: Cmd[] = query !== 'tune' && query !== '设置' && who(q) ? [{ group: 'do', label: zhUi() ? `在 X 中搜索“${q.trim()}”` : `search x for “${q.trim()}”`, hint: '↵', run: () => d.search(q.trim()) }] : [];
     if (query.startsWith('@')) return [...folk, ...find];
     // A command whose name begins with what you typed comes first, ahead of people: "report a problem" must
     // never land on someone called "Reporte…", nor "theme" on someone called "Theme…".
-    const named = hits.filter((c) => c.label.startsWith(query));
+    const named = hits.filter((c) => c.label.toLowerCase().startsWith(query) || !!c.alt?.startsWith(query));
     const rest = hits.filter((c) => !named.includes(c));
     return [...named, ...rest.filter((c) => c.group === 'go' || c.group === 'do'), ...folk, ...rest.filter((c) => c.group !== 'go' && c.group !== 'do'), ...find];
   }
@@ -337,12 +341,15 @@ export function mountUi(d: Deps): Ui {
     if (bare) {
       const names = [...new Set(TUNE.map((x) => x.section))];
       if (!names.includes(litSec)) litSec = names[0]!;
-      secs.innerHTML = names.map((n) => `<span data-sec="${n}" class="${n === litSec ? 'on' : ''}">${n}</span>`).join('');
+      secs.innerHTML = names.map((n) => `<span data-sec="${n}" class="${n === litSec ? 'on' : ''}">${secName(n)}</span>`).join('');
     }
     if (tuneOnly) {
       const s = d.settings();
       const n = TUNE.filter((x) => s[x.key] !== DEFAULTS[x.key]).length;
-      keys.innerHTML = `<span>↑↓ move · ←→ change · esc close</span>${n ? `<u data-resetall>${armed ? `reset ${n} ${n === 1 ? 'setting' : 'settings'}?` : 'reset all'}</u>` : ''}`;
+      const zt = zhUi();
+      const hint = zt ? '↑↓ 移动 · ←→ 切换 · esc 关闭' : '↑↓ move · ←→ change · esc close';
+      const ask = zt ? `恢复 ${n} 项设置？` : `reset ${n} ${n === 1 ? 'setting' : 'settings'}?`;
+      keys.innerHTML = `<span>${hint}</span>${n ? `<u data-resetall>${armed ? ask : zt ? '全部恢复默认' : 'reset all'}</u>` : ''}`;
     }
   }
   const secTop = (g: HTMLElement) => g.offsetTop - list.offsetTop;
@@ -400,12 +407,13 @@ export function mountUi(d: Deps): Ui {
     let last = '';
     list.innerHTML = shown
       .map((c, i) => {
-        const title = c.section ? `tune · ${c.section}` : c.group;
+        const zt = zhUi();
+        const title = c.section ? `${zt ? '设置' : 'tune'} · ${secName(c.section)}` : (zt && ZH_GROUPS[c.group]) || c.group;
         const head = title !== last ? `<div class="g"${c.section ? ` data-sec="${c.section}"` : ''}>${title}</div>` : '';
         last = title;
         const chg = !!c.options && value(c) !== defVal(c);
         const right = c.options
-          ? `${chg ? '<u class="rs" data-reset>reset</u>' : ''}<span class="seg">${c.options.map((o) => `<span data-opt="${o}" class="${o === value(c) ? 'on' : ''}">${c.show?.[o] ?? o}</span>`).join('')}</span>`
+          ? `${chg ? `<u class="rs" data-reset>${zt ? '恢复' : 'reset'}</u>` : ''}<span class="seg">${c.options.map((o) => `<span data-opt="${o}" class="${o === value(c) ? 'on' : ''}">${optName(c, o)}</span>`).join('')}</span>`
           : `<span class="hint">${esc(String(c.hint ?? ''))}</span>`;   // a person's hint is X's text (it can quote display names)
         const face = c.person ? (c.person.avatar ? `<img class="av" src="${esc(c.person.avatar)}" alt="" width="24" height="24">` : '<span class="av"></span>') : '';
         const lab = c.person ? `<span class="who"><b>${esc(c.label)}</b>${c.person.verified && d.settings().badges !== 'hide' ? `<svg class="vf${d.settings().badges === 'blue' ? ' blue' : ''}" viewBox="0 0 24 24" role="img" aria-label="verified"><path d="${VERIFIED}"/></svg>` : ''}<span>@${esc(c.person.handle)}</span></span>` : `<span class="lab"><span class="nm"><span>${lit(c.label)}</span>${chg ? '<i class="dot" aria-label="changed"></i>' : ''}</span>${c.note ? `<small>${esc(c.note)}</small>` : ''}</span>`;
@@ -414,7 +422,7 @@ export function mountUi(d: Deps): Ui {
       .join('');
     // The foot, under everything. Tune carries the colophon (which build, who made it); the palette, opened
     // many times a day, carries only the mark, which opens tune.
-    const about = tuneOnly || input.value.trim().toLowerCase() === 'tune';
+    const about = tuneOnly || ['tune', '设置'].includes(input.value.trim().toLowerCase());
     list.insertAdjacentHTML('beforeend', about
       ? `<div class="foot"><span>x–minimal ${VERSION}</span><a href="/codycollier" data-foot>made by @codycollier</a></div>`
       : `<div class="foot"><button class="logo" data-tune aria-label="x–minimal: open tune" title="x–minimal">${MARK}</button></div>`);
@@ -424,7 +432,7 @@ export function mountUi(d: Deps): Ui {
   function open(q: string, focus?: 'tune') {
     scrim.hidden = false;
     input.value = q;
-    input.placeholder = focus === 'tune' ? 'type to find a setting…' : 'go to, search, write, tune…';
+    input.placeholder = zhUi() ? (focus === 'tune' ? '输入以查找设置…' : '前往、搜索、发帖、设置…') : focus === 'tune' ? 'type to find a setting…' : 'go to, search, write, tune…';
     tuneOnly = focus === 'tune';
     pal.classList.toggle('tune', tuneOnly);
     scrim.classList.remove('peek');
@@ -573,9 +581,91 @@ const ZH_WORDS: Record<string, string> = {
   search: '搜索',
   tune: '设置',
 };
-function word(en: string): string {
+function zhUi(): boolean {
   const h = document.documentElement;
-  return (/^zh/i.test(h.getAttribute('data-app-language') ?? h.lang ?? '') && ZH_WORDS[en]) || en;
+  return /^zh/i.test(h.getAttribute('data-app-language') ?? h.lang ?? '');
+}
+function word(en: string): string {
+  return (zhUi() && ZH_WORDS[en]) || en;
+}
+// Tune in Chinese, when X is: each setting's name and note, the sections and
+// the options as shown. What is stored stays the English word.
+const ZH_TUNE: Partial<Record<keyof Settings, { label: string; note: string }>> = {
+  ground: { label: '主题', note: '深色或浅色；自动则跟随系统' },
+  face: { label: '帖子字体', note: '系统无衬线字体、系统等宽字体，或 X 自己的字体' },
+  readSize: { label: '帖子字号', note: '单位 px' },
+  system: { label: '细节字体', note: '账号、时间、计数、标签和菜单' },
+  case: { label: '标签大小写', note: '菜单、标签和按钮；名字和帖子内容不改' },
+  density: { label: '间距', note: '帖子之间的留白' },
+  counts: { label: '信息流里的计数', note: '帖子下方的回复、转帖、喜欢数' },
+  views: { label: '浏览次数', note: '显示在打开的帖子的日期行上，或不显示' },
+  avatars: { label: '头像', note: '彩色、指向前为灰色，或不显示' },
+  badges: { label: '认证标记', note: '名字旁的勾：文字颜色、X 的蓝色，或隐藏' },
+  grok: { label: 'Grok 按钮', note: '每条帖子上，以及翻译行末尾' },
+  translate: { label: '自动翻译', note: '其他语言的帖子出现时自动翻译' },
+  signal: { label: '标记热门帖子', note: '被异常快速收藏的帖子旁加一个小 ✦' },
+  keep: { label: '收藏时同时喜欢', note: '收藏帖子会同时点喜欢；撤销时两者一起撤销' },
+  links: { label: '链接卡片', note: '没有图片的链接：线框卡片，或两行文字' },
+  boosted: { label: '付费推广的帖子', note: '有人付费推进你信息流的帖子' },
+  asideGrok: { label: '折叠 @grok 回复', note: '“@grok 这是真的吗”这类回复收进一行“显示”' },
+  asideEmoji: { label: '折叠纯表情回复', note: '只有表情的回复收进同一行' },
+  home: { label: '首页信息流', note: '打开首页时显示哪个；之后仍可切换' },
+  homeTabs: { label: '信息流标签栏', note: '首页顶部的 为你推荐 · 正在关注 标签' },
+  marker: { label: '阅读位置线', note: '在“正在关注”里标出上次读到的地方' },
+  railLists: { label: '列表入口', note: '左栏书签下方显示“列表”' },
+  banner: { label: '横幅', note: '个人主页顶部的大图' },
+  highlights: { label: '精选标签', note: '在个人主页标签末尾加一个“精选”' },
+  chat: { label: '私信布局', note: '按发送者堆叠，或左右两侧气泡' },
+  enabled: { label: 'x–minimal', note: '关闭即原版 X（也可用 ⌥⇧R 或工具栏图标）' },
+};
+const ZH_SECTIONS: Record<string, string> = {
+  look: '外观',
+  posts: '帖子',
+  replies: '回复',
+  home: '首页',
+  profiles: '个人主页',
+  chat: '私信',
+  general: '通用',
+};
+const ZH_OPTS: Record<string, string> = {
+  on: '开',
+  off: '关',
+  dark: '深色',
+  light: '浅色',
+  auto: '自动',
+  sans: '无衬线',
+  mono: '等宽',
+  'x default': 'X 默认',
+  lowercase: '小写',
+  'as x writes': '按 X 原样',
+  airy: '宽松',
+  compact: '紧凑',
+  'on hover': '悬停时',
+  always: '始终',
+  'opened post': '打开的帖子',
+  color: '彩色',
+  gray: '灰色',
+  plain: '素色',
+  blue: '蓝色',
+  hide: '隐藏',
+  show: '显示',
+  card: '卡片',
+  line: '两行',
+  'for you': '为你推荐',
+  following: '正在关注',
+  'x decides': '由 X 决定',
+  full: '完整',
+  slim: '窄条',
+  stacked: '堆叠',
+  bubbles: '气泡',
+};
+const ZH_GROUPS: Record<string, string> = { go: '前往', do: '操作', people: '用户', debug: '反馈' };
+function secName(sec: string): string {
+  return (zhUi() && ZH_SECTIONS[sec]) || sec;
+}
+function optName(c: { show?: Record<string, string> }, o: string): string {
+  const en = c.show?.[o] ?? o;
+  return (zhUi() && ZH_OPTS[en]) || en;
 }
 
 function esc(s: string) {
