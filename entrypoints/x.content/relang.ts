@@ -40,8 +40,11 @@ const TIME_ZH: Rule[] = [
 ];
 const WORDS_EN: Record<string, string> = { 为你推荐: 'For you', 正在关注: 'Following', 已转帖: 'reposted', 显示更多: 'Show more' };
 // Words X uses on its controls, each only where it is that control (see convert).
-const CTRL_EN: Record<string, string> = { 浏览: 'Views', 发帖: 'Post', 回复: 'Reply', 相关: 'Relevant', 最新: 'Recent', 关注: 'Follow', 已关注: 'Following' };
+const CTRL_EN: Record<string, string> = { 浏览: 'Views', 发帖: 'Post', 回复: 'Reply', 相关: 'Relevant', 最新: 'Recent', 关注: 'Follow', 已关注: 'Following', 查看引用: 'View quotes' };
 const CTRL_ZH: Record<string, string> = Object.fromEntries(Object.entries(CTRL_EN).map(([zh, en]) => [en, zh]));
+// The reply and post boxes' placeholders (an attribute, not text).
+const PH_EN: Record<string, string> = { 发布你的回复: 'Post your reply', '有什么新鲜事？': 'What’s happening?' };
+const PH_ZH: Record<string, string> = Object.fromEntries(Object.entries(PH_EN).map(([zh, en]) => [en, zh]));
 const WORDS_ZH: Record<string, string> = Object.fromEntries(Object.entries(WORDS_EN).map(([zh, en]) => [en, zh]));
 
 type Mark = { orig: string; mine: string };
@@ -77,7 +80,7 @@ function convert(t: Text, to: 'zh' | 'en'): string | null {
   const cw = (to === 'en' ? CTRL_EN : CTRL_ZH)[v];
   if (cw) {
     const [en] = to === 'en' ? [cw] : [v];
-    const ok = en === 'Views' ? !!p.closest('a[href$="/analytics"]') : en === 'Post' ? !p.closest('article') : !!p.closest('button');
+    const ok = en === 'View quotes' ? !p.closest('[data-testid="tweetText"], .whitespace-pre-wrap') : en === 'Views' ? !!p.closest('a[href$="/analytics"]') : en === 'Post' ? !p.closest('article') : !!p.closest('button');
     if (ok) return t.nodeValue!.replace(v, cw);
   }
   // "Labrin 已转帖" is one text node: the name stays, the word changes.
@@ -102,7 +105,21 @@ function pass(root: ParentNode) {
   }
 }
 
+function placeholders(root: ParentNode, to: 'zh' | 'en') {
+  for (const el of root.querySelectorAll<HTMLElement>('textarea[placeholder], input[placeholder]')) {
+    const now = el.getAttribute('placeholder')!;
+    const w = (to === 'en' ? PH_EN : PH_ZH)[now];
+    if (!w) continue;
+    el.setAttribute('data-rx-ph', now);
+    el.setAttribute('placeholder', w);
+  }
+}
+
 function restore() {
+  for (const el of document.querySelectorAll<HTMLElement>('[data-rx-ph]')) {
+    el.setAttribute('placeholder', el.getAttribute('data-rx-ph')!);
+    el.removeAttribute('data-rx-ph');
+  }
   for (const n of DONE) {
     const mark = MARK.get(n);
     if (mark && n.isConnected && n.nodeValue === mark.mine) n.nodeValue = mark.orig;
@@ -127,7 +144,10 @@ function schedule() {
       want = next;
     }
     const main = document.querySelector('main');
-    if (main && want) pass(main);
+    if (main && want) {
+      pass(main);
+      placeholders(main, want);
+    }
     if (DONE.size > 2000) prune();
   });
 }
