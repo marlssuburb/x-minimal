@@ -254,6 +254,7 @@ export default defineContentScript({
       html.dataset.rxAvatars = s.avatars;
       html.dataset.rxBanner = s.banner;
       // X set to Chinese: x–minimal's own words follow it (CSS reads the mark).
+      html.dataset.rxLang = s.lang;
       toggleAttr('data-rx-zh', isZh());
       html.dataset.rxDensity = s.density;
       html.dataset.rxBadges = s.badges;
@@ -3578,9 +3579,11 @@ let EXP = (() => {
 // So each test id (and each role) the sheets mention gets an attribute of its
 // own (`data-rxt-cardpoll`, `data-rxr-group`), stamped on the element as X adds it, and the rules
 // are rewritten at load to name that instead. Same specificity, same meaning.
-/** X's interface is set to Chinese. */
+/** x–minimal's own words are Chinese: chosen in tune, or (auto) X's interface is. */
 function isZh(): boolean {
   const h = document.documentElement;
+  const pick = h.getAttribute('data-rx-lang');
+  if (pick === 'zh' || pick === 'en') return pick === 'zh';
   return /^zh/i.test(h.getAttribute('data-app-language') ?? h.lang ?? '');
 }
 // The sheets name some of X's controls by their English labels. With X set to

@@ -225,7 +225,7 @@ function ownText(el: Element) {
 const SAFE = /^(role|type|dir|tabindex|data-slot|data-state|data-theme|data-index|data-side|data-icon|data-active|data-selected|data-send-status|aria-(selected|expanded|hidden|haspopup|disabled|checked|modal|level|live|orientation|current|atomic|relevant))$/;
 // X's own pages: a first path segment that is not one of these is somebody's handle.
 const SYSTEM = new Set(['home', 'explore', 'search', 'notifications', 'messages', 'i', 'settings', 'compose', 'jobs', 'tos', 'privacy', 'hashtag', 'intent', 'login', 'logout', 'follower_requests']);
-const SAFE_RX = new Set(['data-rx-app', 'data-rx-route', 'data-rx-scroll', 'data-rx-state', 'data-rx-run', 'data-rx-group', 'data-rx-kind', 'data-rx-hide', 'data-rx-jf', 'data-rx-phrow', 'data-rx-nudged', 'data-rx-layer', 'data-rx-sys', 'data-rx-system', 'data-rx-face', 'data-rx-density', 'data-rx-badges', 'data-rx-links', 'data-rx-hometabs', 'data-rx-grok', 'data-rx-counts', 'data-rx-chat', 'data-rx-banner', 'data-rx-avatars', 'data-rx-ground']);
+const SAFE_RX = new Set(['data-rx-app', 'data-rx-route', 'data-rx-scroll', 'data-rx-state', 'data-rx-run', 'data-rx-group', 'data-rx-kind', 'data-rx-hide', 'data-rx-jf', 'data-rx-phrow', 'data-rx-nudged', 'data-rx-layer', 'data-rx-sys', 'data-rx-system', 'data-rx-face', 'data-rx-density', 'data-rx-badges', 'data-rx-links', 'data-rx-hometabs', 'data-rx-grok', 'data-rx-counts', 'data-rx-lang', 'data-rx-chat', 'data-rx-banner', 'data-rx-avatars', 'data-rx-ground']);
 const ids = (v: string) => v.replace(/[0-9a-f]{8}-[0-9a-f-]{20,}/gi, '#').replace(/\d{5,}/g, '#');
 
 function safePath(path: string) {

@@ -13,6 +13,8 @@ export type Settings = {
   readSize: '12' | '13' | '14' | '15' | '16' | '17';
   /** Handles, times, counts, tabs, actions: one face with the text, or mono. */
   system: 'sans' | 'mono';
+  /** x–minimal's own words (tune, labels, notes): X's language, or always Chinese / English. */
+  lang: 'auto' | 'zh' | 'en';
   /** Engagement numbers in the feed. A post's own page always shows them in full. */
   counts: 'off' | 'hover' | 'on';
   avatars: 'color' | 'mono' | 'off';
@@ -63,6 +65,7 @@ export const DEFAULTS: Settings = {
   face: 'sans',
   readSize: '14',
   system: 'sans',
+  lang: 'auto',
   counts: 'on',
   avatars: 'color',
   banner: 'off',
@@ -137,6 +140,7 @@ export const CHOICES = {
   face: ['sans', 'mono', 'x'],
   readSize: ['12', '13', '14', '15', '16', '17'],
   system: ['sans', 'mono'],
+  lang: ['auto', 'zh', 'en'],
   counts: ['off', 'hover', 'on'],
   avatars: ['color', 'mono', 'off'],
   banner: ['full', 'slim', 'off'],

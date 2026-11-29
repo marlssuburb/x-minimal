@@ -72,6 +72,7 @@ const TUNE: Tune[] = [
   { section: 'look', key: 'readSize', label: 'post text size', options: CHOICES.readSize, note: 'in px' },
   { section: 'look', key: 'system', label: 'details font', options: CHOICES.system, note: 'handles, times, counts, tabs and menus' },
   { section: 'look', key: 'case', label: 'labels', options: CHOICES.case, show: { lower: 'lowercase', x: 'as x writes' }, note: 'menus, tabs and buttons; names and posts never change' },
+  { section: 'look', key: 'lang', label: 'language', options: CHOICES.lang, show: { auto: 'follow x', zh: '中文', en: 'English' }, note: 'x–minimal’s own words; posts and x’s own text never change' },
   { section: 'look', key: 'density', label: 'spacing', options: CHOICES.density, note: 'room between posts' },
 
   { section: 'posts', key: 'counts', label: 'counts in the feed', options: CHOICES.counts, show: { hover: 'on hover', on: 'always' }, note: 'reply, repost and like numbers under posts' },
@@ -117,9 +118,9 @@ export function mountUi(d: Deps): Ui {
       <a class="mark" href="/home" data-go="/home" aria-label="X, home"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="${X_LOGO}"/></svg><span class="crumb">/ home</span></a>
       <div class="items"></div>
       <div class="gap"></div>
-      <a href="#" data-act="write">${word('write')} <kbd>n</kbd></a>
-      <a href="#" data-act="search">${word('search')} <kbd>/</kbd></a>
-      <a href="#" data-act="tune">${word('tune')} <kbd>${navigator.platform.includes('Mac') ? '⌘' : 'ctrl '}k</kbd></a>
+      <a href="#" data-act="write"><span data-w="write">${word('write')}</span> <kbd>n</kbd></a>
+      <a href="#" data-act="search"><span data-w="search">${word('search')}</span> <kbd>/</kbd></a>
+      <a href="#" data-act="tune"><span data-w="tune">${word('tune')}</span> <kbd>${navigator.platform.includes('Mac') ? '⌘' : 'ctrl '}k</kbd></a>
       <div class="aside" hidden></div>
     </nav>
     <div class="toast" hidden></div>
@@ -217,6 +218,11 @@ export function mountUi(d: Deps): Ui {
         return `<a href="${esc(n.path)}" data-go="${esc(n.path)}" class="${on ? 'on' : ''}">${word(n.label)}${n.count ? `<span class="n">${esc(n.count)}</span>` : ''}</a>`;   // counts are read off X's page
       })
       .join('');
+    // The action words follow the language setting too.
+    for (const el of rail.querySelectorAll<HTMLElement>('[data-w]')) {
+      const w = word(el.dataset.w!);
+      if (el.textContent !== w) el.textContent = w;
+    }
   }
 
   rail.addEventListener('click', (e) => {
@@ -295,7 +301,7 @@ export function mountUi(d: Deps): Ui {
     // Opened from "tune" in the rail: the settings alone, until you type.
     if (!query && tuneOnly) return [...tune, ...debug];
     if (!query) return s.enabled ? all : [...tune.filter((t) => t.key === 'enabled'), ...go, ...act, ...tune.filter((t) => t.key !== 'enabled'), ...debug];
-    const hits = all.filter((c) => c.label.toLowerCase().includes(query) || !!c.alt?.includes(query) || c.group.startsWith(query) || (c.group === 'tune' && '设置'.startsWith(query)) || !!c.section?.startsWith(query) || (!!c.section && secName(c.section).startsWith(query)) || !!c.note?.includes(query) || !!c.options?.some((o) => (c.show?.[o] ?? o) === query || optName(c, o) === query));
+    const hits = all.filter((c) => c.label.toLowerCase().includes(query) || !!c.alt?.includes(query) || (!!c.key && !!ZH_TUNE[c.key]?.label.includes(query)) || c.group.startsWith(query) || (c.group === 'tune' && '设置'.startsWith(query)) || !!c.section?.startsWith(query) || (!!c.section && secName(c.section).startsWith(query)) || !!c.note?.includes(query) || !!c.options?.some((o) => (c.show?.[o] ?? o) === query || optName(c, o) === query));
     if (tuneOnly) return hits.filter((c) => c.group === 'tune' || c.group === 'debug');
     // People sit after the places and actions that match and before the
     // settings; "@…" asks for people alone.
@@ -583,6 +589,8 @@ const ZH_WORDS: Record<string, string> = {
 };
 function zhUi(): boolean {
   const h = document.documentElement;
+  const pick = h.getAttribute('data-rx-lang');
+  if (pick === 'zh' || pick === 'en') return pick === 'zh';
   return /^zh/i.test(h.getAttribute('data-app-language') ?? h.lang ?? '');
 }
 function word(en: string): string {
@@ -596,6 +604,7 @@ const ZH_TUNE: Partial<Record<keyof Settings, { label: string; note: string }>> 
   readSize: { label: '帖子字号', note: '单位 px' },
   system: { label: '细节字体', note: '账号、时间、计数、标签和菜单' },
   case: { label: '标签大小写', note: '菜单、标签和按钮；名字和帖子内容不改' },
+  lang: { label: '语言', note: 'x–minimal 自己的文字；帖子和 X 本身的文字不变' },
   density: { label: '间距', note: '帖子之间的留白' },
   counts: { label: '信息流里的计数', note: '帖子下方的回复、转帖、喜欢数' },
   views: { label: '浏览次数', note: '显示在打开的帖子的日期行上，或不显示' },
@@ -633,6 +642,7 @@ const ZH_OPTS: Record<string, string> = {
   dark: '深色',
   light: '浅色',
   auto: '自动',
+  'follow x': '跟随 X',
   sans: '无衬线',
   mono: '等宽',
   'x default': 'X 默认',
