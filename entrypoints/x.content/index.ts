@@ -1474,7 +1474,9 @@ export default defineContentScript({
       for (const el of art.querySelectorAll('span, a, div')) {
         if (el.childElementCount !== 0) continue;
         const t = el.textContent?.trim() ?? '';
-        if ((t === 'Ad' || t === 'Promoted' || t === '广告' || t === '推广') && !el.closest(TEXT)) return true;
+        // (Also the line under an ad's media, "Ad from example.com" /
+        // "来自 example.com 的广告", on ads with no word by the name.)
+        if ((t === 'Ad' || t === 'Promoted' || t === '广告' || t === '推广' || /^(ad|promoted) (from|by) \S+$/i.test(t) || /^来自 ?\S+ ?的广告$/.test(t)) && !el.closest(TEXT)) return true;
         // "Boosted": a post someone paid to push. Hidden like an ad by default
         // (tune → boosted posts); shown, its label becomes one small gray word.
         if (t === 'Boosted' && !el.closest(TEXT)) {
