@@ -1078,7 +1078,7 @@ html[data-rx-on-actions] [role='tooltip'] {
 
 /* ── Home tab bar hidden (tune → home tabs). Only the bar: the "posted" pill
  * lives beside it in the same sticky header and keeps working. ── */
-html[data-rx-route='home'][data-rx-hometabs='hide'] [aria-label='Home timeline'] > [data-rx-header] > div:first-child {
+html[data-rx-route='home'][data-rx-hometabs='hide'] [aria-label='Home timeline'] > [data-rx-header] nav [role='tablist'] {
   display: none !important;
 }
 

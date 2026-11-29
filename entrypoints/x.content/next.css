@@ -109,7 +109,8 @@ html[data-rx-app='next'] [role='group']:has(> [data-engagement-action]) > .flex.
   margin-inline-start: auto !important;
 }
 
-html[data-rx-app='next'][data-rx-route='home'][data-rx-hometabs='hide'] main div:has(> [role='tablist'] [data-pinned-timeline]) {
+/* The tab list can share its wrapper with the feed: hide only the tabs. */
+html[data-rx-app='next'][data-rx-route='home'][data-rx-hometabs='hide'] main [role='tablist']:has([data-pinned-timeline]) {
   display: none !important;
 }
 
@@ -354,18 +355,19 @@ html:not([data-rx-keep]) [data-engagement-action='bookmark'] [aria-pressed='true
   color: inherit !important;
 }
 .x-engagement-pill > span {
-  transition: max-width var(--rx-slow) var(--rx-ease), opacity var(--rx-slow) var(--rx-ease);
+  transition: opacity var(--rx-slow) var(--rx-ease);
   max-width: 8ch;
+  white-space: nowrap;
 }
 html[data-rx-counts='off'] article:not([data-rx-focal]) .x-engagement-pill > span {
   display: none !important;
 }
+/* On hover the count fades in where its room already is: growing it from
+ * nothing could rewrap the action row and move the post. */
 html[data-rx-counts='hover'] article:not([data-rx-focal]) .x-engagement-pill > span {
-  max-width: 0;
   opacity: 0 !important;
 }
 html[data-rx-counts='hover'] article:not([data-rx-focal]):hover .x-engagement-pill > span {
-  max-width: 8ch;
   opacity: 1 !important;
 }
 [data-rx-focal] [dir='auto'].whitespace-pre-wrap {
@@ -591,12 +593,11 @@ article [data-navigation-stop]:has(> article):hover {
 article article:not(article > article) > div.p-3 {
   padding: 0 !important;
 }
-article article:not(article > article) .x-link:has(img) {
-  width: 16px !important;
-  height: 16px !important;
-}
-article article:not(article > article) .x-link:has(img) img,
-article article:not(article > article) .x-link:has(img) > * {
+/* The quote's face only: a link holding a picture of the quoted post's
+ * media matched too, and its images were cut to 16px. */
+article article:not(article > article) .x-link:has(> .x-avatar),
+article article:not(article > article) .x-link > .x-avatar,
+article article:not(article > article) .x-link > .x-avatar img {
   width: 16px !important;
   height: 16px !important;
 }
@@ -651,7 +652,7 @@ article article:not(article > article) .flex-col.gap-1 > .flex.items-center.gap-
 article article:not(article > article) .flex-col.gap-1 > .flex.items-center.gap-1:first-child {
   align-items: baseline !important;
 }
-article article:not(article > article) .flex-col.gap-1 > .flex.items-center.gap-1:first-child > .x-link:has(img) {
+article article:not(article > article) .flex-col.gap-1 > .flex.items-center.gap-1:first-child > .x-link:has(> .x-avatar) {
   align-self: center;
 }
 /* An opened post's date line (time · date · views): every piece at one size. */
