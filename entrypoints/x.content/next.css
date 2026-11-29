@@ -610,6 +610,14 @@ article article:not(article > article) > div.mx-auto.overflow-hidden {
   max-height: 200px;
   border-radius: 6px !important;
 }
+/* A standing video (taller than wide) at that cap was 112px wide: X's
+ * player bar (time, captions, sound, settings, full screen) needs about
+ * 220px and was cut off on the right, and the narrow strip sat alone in the
+ * middle of a wide card. It gets 400px, on the text edge like the words. */
+html:not(#rx) article article:not(article > article) > div.mx-auto.overflow-hidden[style*='aspect-ratio: 0.']:has(video) {
+  max-height: 400px !important;
+  margin-inline: 0 !important;
+}
 /* The OP tag belongs to the post's own author line, not to a post it quotes. */
 article[data-rx-op] article .x-middot-group > :first-child::after {
   content: none !important;
