@@ -306,6 +306,7 @@ article button[aria-label='More'][data-slot='xds-menu-trigger'][aria-expanded='t
 [data-engagement-action='bookmark'] { --rx-label: 'save'; }
 [data-engagement-action='bookmark'] [aria-pressed='true'] { --rx-label: 'saved'; }
 [data-engagement-action='share'] { --rx-label: 'share'; }
+[role='group']:has(> [data-engagement-action]) a[href$='/analytics'] { --rx-label: 'views'; }
 html[data-rx-keep] [data-engagement-action='bookmark'] { --rx-label: 'keep'; }
 html[data-rx-keep] [data-engagement-action='bookmark'] [aria-pressed='true'] { --rx-label: 'kept'; }
 .x-engagement-button {
@@ -330,7 +331,8 @@ article .x-engagement-button[aria-expanded='true'] {
   letter-spacing: 0;
   isolation: auto;
 }
-.x-engagement-pill > svg {
+.x-engagement-pill > svg,
+.x-engagement-pill > span:has(> svg) {
   display: none !important;
 }
 .x-engagement-pill::before {
@@ -814,6 +816,7 @@ html[data-rx-zh] [data-engagement-action='like'] [aria-pressed='true'] { --rx-la
 html[data-rx-zh] [data-engagement-action='bookmark'] { --rx-label: '收藏'; }
 html[data-rx-zh] [data-engagement-action='bookmark'] [aria-pressed='true'] { --rx-label: '已收藏'; }
 html[data-rx-zh] [data-engagement-action='share'] { --rx-label: '分享'; }
+html[data-rx-zh] [role='group']:has(> [data-engagement-action]) a[href$='/analytics'] { --rx-label: '浏览'; }
 html[data-rx-zh][data-rx-keep] [data-engagement-action='bookmark'] { --rx-label: '收藏'; }
 html[data-rx-zh][data-rx-keep] [data-engagement-action='bookmark'] [aria-pressed='true'] { --rx-label: '已收藏'; }
 html[data-rx-zh] [data-rx-focal] [data-engagement-action='reply'] { --rx-label: '回复'; }
