@@ -198,7 +198,9 @@ html[data-rx]:not(#rx) {
   background: var(--rx-bg) !important;
 }
 html[data-rx] body {
-  font-family: var(--rx-sans);
+  /* (!important: another extension, a crypto wallet, sets its own webfont on
+   * <body>, and every word of X's that inherits it changed face.) */
+  font-family: var(--rx-sans) !important;
   background: var(--rx-bg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -304,6 +306,14 @@ html[data-rx-reveal] [data-rx-aside] {
 [data-rx-focal-row] {
   padding-top: calc(var(--rx-row-py) + 10px) !important;
   padding-bottom: calc(var(--rx-row-py) + 4px) !important;
+}
+/* While the replies load, the new app draws the opened post on its own, in a
+ * plain box with X's 12px/16px padding; when they arrive it moves into the
+ * list, into a row with the padding above. The post, the reply field and
+ * everything under them jumped 20px down (and 6px across) a second after
+ * the page opened. The plain box gets the row's padding. */
+html[data-rx-app='next'][data-rx-route='status'] main div:has(> article):not([data-navigation-stop]):not(article *) {
+  padding: calc(var(--rx-row-py) + 10px) var(--rx-row-px) calc(var(--rx-row-py) + 4px) !important;
 }
 
 /* ── 9. Profiles: a name set large, facts in mono ──────────────────────────── */

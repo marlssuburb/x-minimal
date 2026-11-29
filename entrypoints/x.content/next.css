@@ -726,6 +726,11 @@ article [data-rx-trline] {
   order: 1;
   margin-top: 4px;
 }
+/* What follows the words (an opened post's media and date line) stays after
+ * the note, so the note sits right under the words, not under the picture. */
+article [data-rx-trline] ~ [dir='auto'].whitespace-pre-wrap ~ * {
+  order: 2;
+}
 article [data-rx-trline] > button[data-slot='xds-button'] {
   display: none !important;
 }
@@ -887,4 +892,11 @@ html:not(#rx) article .x-middot-group:has(> div > div > a .x-avatar):not(article
 }
 html[data-rx-avatars='off']:not(#rx) article .x-middot-group:has(> div > div > a .x-avatar):not(article [role='link'] *) > :not(:first-child) {
   margin-top: 0 !important;
+}
+
+/* What people wrote, in one face wherever it shows. Outside a post (a
+ * notification quotes the post it is about) X picks a face by the text's
+ * language: its own Chirp for Chinese, Segoe UI and Meiryo for Japanese. */
+html:not(#rx) main [dir='auto'].whitespace-pre-wrap:not(article *) {
+  font-family: var(--rx-read) !important;
 }
