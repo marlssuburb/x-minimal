@@ -686,6 +686,19 @@ html:not(#rx) article .x-engagement-pill :is(span, .x-animated-count-visual) {
   height: auto !important;
   font-size: 13px !important;
 }
+/* A count that changes rolls: X stacks the old and new digits in a column
+ * and lets a one-line box clip it. With the heights above set free, that
+ * column (four or five lines) pushed the action row, and the post with it,
+ * 50-70px taller for the half second of the roll. The pill and its clipping
+ * box keep one line. */
+html:not(#rx) article .x-engagement-pill {
+  height: 18px !important;
+}
+html:not(#rx) article .x-engagement-pill > span {
+  height: 18px !important;
+  max-height: 18px !important;
+  overflow: hidden !important;
+}
 
 /* ── Corners left by what x–minimal hides ──
  * The Grok launcher goes (see the Grok rule up top), but the floating box
