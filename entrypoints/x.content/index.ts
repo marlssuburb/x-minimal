@@ -8,6 +8,7 @@ import { mountUi, type Person, type Ui } from './ui';
 import { capture, issueUrl } from './capture';
 import { measure, timed } from './perf';
 import { checkStyles } from './check';
+import { relang } from './relang';
 
 // x–minimal runs at document_start so the first frame is already restyled: the
 // stylesheet and html[data-rx-*] go in before X paints, from a localStorage
@@ -234,6 +235,7 @@ export default defineContentScript({
       if (!style.isConnected) html.append(style);
       if (!sheets.isConnected) html.append(sheets);
       toggleAttr('data-rx', s.enabled && !bare);
+      if (!s.enabled || bare) relang('auto');
       setEnabled(s.enabled);
       document.querySelector('[data-testid="xchatEmbedRoute"]')?.shadowRoot?.querySelector('style#x-minimal-chat')?.toggleAttribute('media', false);
       if (!s.enabled) document.querySelector('[data-testid="xchatEmbedRoute"]')?.shadowRoot?.querySelector('style#x-minimal-chat')?.setAttribute('media', 'not all');
@@ -256,6 +258,7 @@ export default defineContentScript({
       // X set to Chinese: x–minimal's own words follow it (CSS reads the mark).
       html.dataset.rxLang = s.lang;
       toggleAttr('data-rx-zh', isZh());
+      relang(s.lang);
       html.dataset.rxDensity = s.density;
       html.dataset.rxBadges = s.badges;
       html.dataset.rxGrok = s.grok;
