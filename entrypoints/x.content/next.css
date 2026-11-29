@@ -109,6 +109,15 @@ html[data-rx-app='next'] [role='group']:has(> [data-engagement-action]) > .flex.
   margin-inline-start: auto !important;
 }
 
+/* Leaving home for a post: the address (and x–minimal's page rules) change
+ * at once, but X keeps home's header up for a beat (about 0.2s) until the
+ * post's page is drawn. Without home's rules it showed as X draws it, "home",
+ * "subscribe" and the for you · following tabs, then vanished. Home's header
+ * is not shown on any other page. */
+html[data-rx-app='next']:not([data-rx-route='home']) main .sticky:has([data-pinned-timeline]) {
+  visibility: hidden !important;
+}
+
 /* The tab list can share its wrapper with the feed: hide only the tabs. */
 html[data-rx-app='next'][data-rx-route='home'][data-rx-hometabs='hide'] main [role='tablist']:has([data-pinned-timeline]) {
   display: none !important;
