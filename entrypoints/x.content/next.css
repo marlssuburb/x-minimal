@@ -847,13 +847,14 @@ html[data-rx-route='profile'] main [data-slot='xds-button']:is(:has(svg[data-ico
  * X now draws a post's face inside its name row, pulled out to the left
  * (-ms-12) and over the words below (-mb-5). The name row's one-baseline
  * rule (above) set the name on the bottom of the picture, 25px under its
- * top. The face goes back to 32px on the gutter, the name centered on it,
- * and the words start under the name as before. (Not in a quote: a quote's
+ * top. The face goes back to 32px on the gutter, its top on the name
+ * line's top (as x–minimal always set it), and the words start under the
+ * name as before. (Not in a quote: a quote's
  * header has its own small face.) */
 html:not(#rx) article .x-middot-group > div:has(> div > a .x-avatar):not(article [role='link'] *) {
   align-items: flex-start !important;
   margin-inline-start: -40px !important;
-  margin-bottom: -6px !important;
+  margin-bottom: -12px !important; /* the 32px face, less the 20px name line */
   gap: 8px !important;
 }
 html:not(#rx) article .x-middot-group > div:has(> div > a .x-avatar):not(article [role='link'] *) > div:first-child,
@@ -862,7 +863,6 @@ html:not(#rx) article .x-middot-group > div:has(> div > a .x-avatar):not(article
   height: 32px !important;
 }
 html:not(#rx) article .x-middot-group > div:has(> div > a .x-avatar):not(article [role='link'] *) > div:not(:first-child) {
-  margin-top: 6px !important;
   align-items: baseline !important;
 }
 html[data-rx-avatars='mono'] article .x-middot-group > div > div:first-child .x-avatar img {
@@ -882,12 +882,12 @@ html[data-rx-avatars='off']:not(#rx) article .x-middot-group > div:has(> div > a
 html[data-rx-avatars='off']:not(#rx) article .x-middot-group > div:has(> div > a .x-avatar):not(article [role='link'] *) > div:not(:first-child) {
   margin-top: 0 !important;
 }
-/* The time after the name row sits on the name's line, not the picture's. */
+/* The time after the name row sits on the name's line, not the picture's
+ * bottom. */
 html:not(#rx) article .x-middot-group:has(> div > div > a .x-avatar):not(article [role='link'] *) {
   align-items: flex-start !important;
 }
 html:not(#rx) article .x-middot-group:has(> div > div > a .x-avatar):not(article [role='link'] *) > :not(:first-child) {
-  margin-top: 6px !important;
   line-height: 20px !important;
 }
 html[data-rx-avatars='off']:not(#rx) article .x-middot-group:has(> div > div > a .x-avatar):not(article [role='link'] *) > :not(:first-child) {
